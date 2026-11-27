@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Target } from "lucide-react";
 
 export function AboutSection() {
   return (
-    <section className="container-common overflow-hidden py-8 md:py-16">
+    <section className="section-common overflow-hidden py-8 md:py-16">
       <div>
         {/* Section Header */}
         <div className="mb-10 max-w-2xl sm:mb-14">

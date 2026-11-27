@@ -1,58 +1,44 @@
 "use client";
 
-import Link from "next/link";
-import { Menu, Phone, X } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 
+import { Menu, Phone, X } from "lucide-react";
+
+import { navItems } from "@/data/navbar";
 import { Button } from "@/components/ui/button";
-
-const navItems = [
-  { label: "হোম", href: "/" },
-  { label: "আমাদের সম্পর্কে", href: "/about" },
-  { label: "শিক্ষাব্যবস্থা", href: "/education" },
-  { label: "নোটিশ", href: "/notice" },
-  { label: "যোগাযোগ", href: "/contact" },
-];
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      {/* ========================================
-          Top Information Bar
-          Scroll করলে এই অংশটি চলে যাবে
-      ======================================== */}
+     {/* Top Information Bar  */}
       <div className="border-b border-primary/10 bg-primary text-primary-foreground">
         <div className="container-common">
           <div className="flex h-9 items-center justify-between gap-3 sm:h-10">
             {/* Madrasa Name */}
             <p className="truncate text-xs font-medium sm:text-sm">
-              গোয়াখোলা ফোরকানিয়া মাদ্রাসা
+              দারুল উলূম মাদরাসা
             </p>
 
             {/* Phone */}
             <a
-              href="tel:01XXXXXXXXX"
+              href="tel:01856682104"
               className="flex shrink-0 items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 sm:text-sm"
             >
               <Phone className="size-3.5 sm:size-4" />
-              <span>01XXXXXXXXX</span>
+              <span>01856682104</span>
             </a>
           </div>
         </div>
       </div>
 
-      {/* ========================================
-          Main Navbar
-          শুধু এই অংশ sticky থাকবে
-      ======================================== */}
+      {/* Main Navbar */}
       <header className="sticky top-0 z-50 w-full border-b border-primary/10 bg-background/90 backdrop-blur-xl">
         <div className="container-common">
           <div className="flex h-16 items-center justify-between">
-            {/* ==================================
-                Logo
-            ================================== */}
+            {/* Logo */}
             <Link
               href="/"
               onClick={() => setOpen(false)}
@@ -60,24 +46,22 @@ export function Navbar() {
             >
               {/* Logo Icon */}
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
-                G
+                D
               </span>
 
               {/* Logo Text */}
               <div className="leading-none">
                 <span className="block text-base font-bold tracking-tight">
-                  Goakhola<span className="text-primary">.</span>
+                  দারুল উলূম
                 </span>
 
-                <span className="text-[10px] text-muted-foreground">
+                <span className="mt-1 block text-[10px] text-muted-foreground">
                   দ্বীনি ও আধুনিক শিক্ষা
                 </span>
               </div>
             </Link>
 
-            {/* ==================================
-                Desktop Navigation
-            ================================== */}
+            {/* Desktop Navigation */}
             <nav className="hidden items-center gap-1 md:flex">
               {navItems.map((item) => (
                 <Link
@@ -90,21 +74,23 @@ export function Navbar() {
               ))}
             </nav>
 
-            {/* ==================================
-                Desktop Admission CTA
-            ================================== */}
-            <div className="hidden md:block">
-              <Button
-                render={<Link href="/admission" />}
-                className="rounded-xl"
+            {/* Desktop Admission CTA */}
+            <div className="hidden items-center gap-2 md:flex">
+              <Link
+                href="/admission/track"
+                className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
               >
-                ভর্তি তথ্য
-              </Button>
+                ট্র্যাক করুন
+              </Link>
+              <Link
+                href="/admission/apply"
+                className="button-common button-primary"
+              >
+                ভর্তি আবেদন
+              </Link>
             </div>
 
-            {/* ==================================
-                Mobile Menu Button
-            ================================== */}
+            {/* Mobile Menu Button */}
             <Button
               variant="ghost"
               size="icon"
@@ -121,9 +107,7 @@ export function Navbar() {
             </Button>
           </div>
 
-          {/* ==================================
-              Mobile Navigation
-          ================================== */}
+          {/* Mobile Navigation */}
           {open && (
             <div className="border-t border-primary/10 py-4 md:hidden">
               <nav className="flex flex-col gap-1">
@@ -140,14 +124,21 @@ export function Navbar() {
               </nav>
 
               {/* Mobile Admission CTA */}
-              <div className="mt-3 border-t border-primary/10 pt-3">
-                <Button
-                  render={<Link href="/admission" />}
-                  className="h-11 w-full rounded-xl"
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-primary/10 pt-3">
+                <Link
+                  href="/admission/track"
                   onClick={() => setOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-primary/20 text-sm font-medium text-primary"
                 >
-                  ভর্তি তথ্য দেখুন
-                </Button>
+                  ট্র্যাক করুন
+                </Link>
+                <Link
+                  href="/admission/apply"
+                  onClick={() => setOpen(false)}
+                  className="button-common button-primary w-full"
+                >
+                  ভর্তি আবেদন
+                </Link>
               </div>
             </div>
           )}

@@ -1,13 +1,13 @@
 import Link from "next/link";
-import {
-  Mail,
-  MapPin,
-  Phone,
-} from "lucide-react";
+
+import { Mail, MapPin, Phone } from "lucide-react";
+
+import { contactInfo } from "@/data/home";
 
 const quickLinks = [
   { label: "হোম", href: "/" },
   { label: "আমাদের সম্পর্কে", href: "/about" },
+  { label: "ইতিহাস", href: "/history" },
   { label: "নোটিশ", href: "/notices" },
   { label: "শিক্ষক মণ্ডলী", href: "/teachers" },
   { label: "গ্যালারি", href: "/gallery" },
@@ -24,34 +24,15 @@ export function Footer() {
           <div className="lg:col-span-2">
             <Link href="/" className="inline-block">
               <h2 className="text-xl font-bold sm:text-2xl">
-                গোয়াখোলা{" "}
-                <span className="text-primary">ফোরকানিয়া মাদ্রাসা</span>
+                দারুল {" "}
+                <span className="text-primary">উলূম মাদরাসা</span>
               </h2>
             </Link>
 
             <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">
-              দ্বীনি শিক্ষা, নৈতিকতা ও আদর্শের সমন্বয়ে শিক্ষার্থীদের
-              সুন্দর ভবিষ্যৎ গড়ে তোলার লক্ষ্যে আমরা কাজ করে যাচ্ছি।
+              দ্বীনি শিক্ষা, নৈতিকতা ও আদর্শের সমন্বয়ে শিক্ষার্থীদের সুন্দর
+              ভবিষ্যৎ গড়ে তোলার লক্ষ্যে আমরা কাজ করে যাচ্ছি।
             </p>
-
-            {/* Social */}
-            <div className="mt-5 flex items-center gap-2">
-              {/* <Link
-                href="#"
-                aria-label="Facebook"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Facebook className="h-4 w-4" />
-              </Link> */}
-
-              {/* <Link
-                href="#"
-                aria-label="Instagram"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Instagram className="h-4 w-4" />
-              </Link> */}
-            </div>
           </div>
 
           {/* Quick Links */}
@@ -76,31 +57,26 @@ export function Footer() {
             <h3 className="text-sm font-semibold">যোগাযোগ</h3>
 
             <div className="mt-4 space-y-4">
-              <Link
-                href="#"
-                className="flex items-start gap-3 text-sm text-muted-foreground hover:text-primary"
-              >
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  গোয়াখোলা, বাংলাদেশ
-                </span>
-              </Link>
+              {contactInfo.slice(0, 3).map((item) => {
+                const Icon =
+                  item.title === "ঠিকানা"
+                    ? MapPin
+                    : item.title === "ফোন"
+                      ? Phone
+                      : Mail;
 
-              <Link
-                href="tel:01XXXXXXXXX"
-                className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary"
-              >
-                <Phone className="h-4 w-4 shrink-0" />
-                <span>01XXXXXXXXX</span>
-              </Link>
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="flex items-start gap-3 text-sm text-muted-foreground transition-colors hover:text-primary"
+                  >
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0" />
 
-              <Link
-                href="mailto:info@example.com"
-                className="flex items-center gap-3 break-all text-sm text-muted-foreground hover:text-primary"
-              >
-                <Mail className="h-4 w-4 shrink-0" />
-                <span>info@example.com</span>
-              </Link>
+                    <span className="break-all">{item.value}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -120,3 +96,4 @@ export function Footer() {
     </footer>
   );
 }
+

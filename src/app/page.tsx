@@ -10,14 +10,14 @@ import { TeachersSection } from "@/components/home/TeachersSection";
 
 export default function Home() {
   return (
-    <div>
+    <div className="container-common">
       <Hero/>
-      <MuhtamimMessage />
       <AboutSection />
+      <MuhtamimMessage />
       <FeaturesSection />
       <NoticeSection />
-      <TeachersSection />
       <GallerySection />
+      <TeachersSection />
       <AdmissionCTASection />
       <ContactSection />
     </div>

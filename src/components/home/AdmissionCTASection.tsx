@@ -3,8 +3,7 @@ import { ArrowRight, BookOpen, Phone } from "lucide-react";
 
 export function AdmissionCTASection() {
   return (
-    <section className="px-4 py-16 sm:py-20 lg:py-24">
-      <div className="container mx-auto">
+    <section className="section-common">
         <div className="relative isolate overflow-hidden rounded-3xl bg-primary px-5 py-12 text-primary-foreground sm:px-10 sm:py-16 lg:px-16">
           {/* Decorative circles */}
           <div className="absolute -right-20 -top-20 -z-10 h-56 w-56 rounded-full bg-white/10" />
@@ -52,7 +51,6 @@ export function AdmissionCTASection() {
             </div>
           </div>
         </div>
-      </div>
     </section>
   );
 }

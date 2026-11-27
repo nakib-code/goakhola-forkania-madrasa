@@ -201,42 +201,60 @@
    Reusable Layout
 ======================================== */
 
-@layer components {
-  .container-common {
-    width: 100%;
-    max-width: 1440px;
-    margin-inline: auto;
-    padding-inline: 1rem;
+@utility container-common {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1rem;
 
-    @media (min-width: 640px) {
-      padding-inline: 1.5rem;
-    }
-
-    @media (min-width: 1024px) {
-      padding-inline: 2rem;
-    }
-
-    @media (min-width: 1280px) {
-      padding-inline: 2.5rem;
-    }
-
-    @media (min-width: 1536px) {
-      padding-inline: 3rem;
-    }
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
   }
 
-  .section-common {
-    padding-block: 3rem;
+  @media (min-width: 1024px) {
+    padding-inline: 2rem;
+  }
 
-    @media (min-width: 768px) {
-      padding-block: 4rem;
-    }
+  @media (min-width: 1280px) {
+    padding-inline: 2.5rem;
+  }
 
-    @media (min-width: 1024px) {
-      padding-block: 6rem;
-    }
+  @media (min-width: 1536px) {
+    padding-inline: 3rem;
   }
 }
+
+@utility section-common {
+  padding-block: 3rem;
+
+  @media (min-width: 768px) {
+    padding-block: 4rem;
+  }
+
+  @media (min-width: 1024px) {
+    padding-block: 6rem;
+  }
+}
+/* ========================================
+   Common Buttons
+======================================== */
+
+@utility button-common {
+  @apply inline-flex h-12 w-full items-center justify-center rounded-xl px-6 text-sm font-medium transition-all duration-200;
+
+  @media (min-width: 640px) {
+    width: auto;
+  }
+}
+
+@utility button-primary {
+  @apply bg-primary text-primary-foreground hover:opacity-90;
+}
+
+@utility button-outline {
+  @apply border bg-background text-foreground hover:bg-muted;
+}
+
 
 /* ========================================
    Base

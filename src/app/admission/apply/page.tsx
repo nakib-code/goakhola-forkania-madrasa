@@ -1,0 +1,618 @@
+"use client";
+
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  Loader2,
+  Search,
+  Send,
+} from "lucide-react";
+import Link from "next/link";
+import { type FormEvent, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+
+interface ClassOption {
+  id: number;
+  name: string;
+  code: string;
+}
+
+interface SectionOption {
+  id: number;
+  name: string;
+  code: string;
+}
+
+interface AdmissionConfigData {
+  connected: boolean;
+  school: {
+    id: number;
+    name: string;
+    code: string;
+    phone: string | null;
+  };
+  admissionFee: number;
+  hasOnlineAdmission: boolean;
+  paymentMethods: {
+    bkashNumber: string | null;
+    nagadNumber: string | null;
+    rocketNumber: string | null;
+    instruction: string | null;
+  };
+  classes: ClassOption[];
+}
+
+interface CreatedAdmission {
+  applicationNo: string;
+  studentName: string;
+  payment: {
+    amount: number;
+    paymentMethod: string;
+    status: string;
+  } | null;
+}
+
+export default function ApplyAdmissionPage() {
+  const [config, setConfig] = useState<AdmissionConfigData | null>(null);
+  const [sections, setSections] = useState<SectionOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [configError, setConfigError] = useState<string | null>(null);
+
+  const [form, setForm] = useState({
+    studentName: "",
+    nameBangla: "",
+    dateOfBirth: "",
+    gender: "MALE",
+    residentialType: "NON_RESIDENTIAL",
+    classId: "",
+    sectionId: "",
+    academicYear: String(new Date().getFullYear()),
+    shift: "MORNING",
+    quranWing: "",
+    guardianName: "",
+    guardianPhone: "",
+    guardianRelationship: "FATHER",
+    presentAddress: "",
+    paymentMethod: "CASH",
+  });
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [created, setCreated] = useState<CreatedAdmission | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admission/config", { cache: "no-store" })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (!res.ok || !json?.data?.connected) {
+          setConfigError(
+            json?.message ||
+              "অনলাইন ভর্তি সিস্টেম এখনো সংযুক্ত করা হয়নি।",
+          );
+          return;
+        }
+        const data = json.data as AdmissionConfigData;
+        setConfig(data);
+        if (data.admissionFee > 0) {
+          setForm((prev) => ({ ...prev, paymentMethod: "BKASH" }));
+        }
+      })
+      .catch(() => {
+        if (active) setConfigError("ভর্তি তথ্য লোড করা যায়নি।");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!form.classId) {
+      setSections([]);
+      return;
+    }
+    fetch(`/api/admission/config?classId=${encodeURIComponent(form.classId)}`, {
+      cache: "no-store",
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        setSections(
+          Array.isArray(json?.data?.sections) ? json.data.sections : [],
+        );
+      })
+      .catch(() => setSections([]));
+  }, [form.classId]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    setSubmitting(true);
+
+    try {
+      const payload = {
+        studentName: form.studentName.trim(),
+        ...(form.nameBangla.trim()
+          ? { nameBangla: form.nameBangla.trim() }
+          : {}),
+        dateOfBirth: form.dateOfBirth,
+        gender: form.gender,
+        residentialType: form.residentialType,
+        classId: Number(form.classId),
+        ...(form.sectionId ? { sectionId: Number(form.sectionId) } : {}),
+        academicYear: form.academicYear.trim(),
+        shift: form.shift,
+        ...(form.quranWing ? { quranWing: form.quranWing } : {}),
+        guardianName: form.guardianName.trim(),
+        guardianPhone: form.guardianPhone.trim(),
+        guardianRelationship: form.guardianRelationship,
+        ...(form.presentAddress.trim()
+          ? { presentAddress: form.presentAddress.trim() }
+          : {}),
+        ...(config && config.admissionFee > 0
+          ? { paymentMethod: form.paymentMethod }
+          : {}),
+      };
+
+      const res = await fetch("/api/admission/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSubmitError(json?.message || "আবেদন জমা দেওয়া যায়নি।");
+        return;
+      }
+      setCreated(json.data as CreatedAdmission);
+    } catch {
+      setSubmitError("সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const copyAppNo = async () => {
+    if (!created) return;
+    await navigator.clipboard.writeText(created.applicationNo);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <main className="min-h-[75vh] bg-muted/20 px-4 py-12">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link
+              href="/admission"
+              className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              ভর্তি তথ্য পাতায় ফিরুন
+            </Link>
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+              অনলাইন ভর্তি আবেদন ফর্ম
+            </h1>
+            {config?.school && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {config.school.name} ({config.school.code})
+              </p>
+            )}
+          </div>
+
+          <Link
+            href="/admission/track"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border bg-background px-4 text-sm font-medium hover:bg-muted"
+          >
+            <Search className="h-4 w-4 text-primary" />
+            আবেদন ট্র্যাক করুন
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="flex min-h-56 items-center justify-center gap-2 rounded-2xl border bg-background p-8 text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            ভর্তি ফর্ম লোড হচ্ছে...
+          </div>
+        ) : configError || !config ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+              <div className="space-y-2">
+                <p className="font-semibold">
+                  অনলাইন ভর্তি এখনো সক্রিয় হয়নি
+                </p>
+                <p className="text-sm opacity-90">{configError}</p>
+                <Link
+                  href="/contact"
+                  className="inline-block text-sm font-semibold underline"
+                >
+                  সরাসরি অফিসে যোগাযোগ করুন →
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : !config.hasOnlineAdmission ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
+            <p className="font-semibold">
+              বর্তমানে অনলাইন ভর্তি আবেদন বন্ধ আছে।
+            </p>
+            <p className="mt-1 text-sm">
+              বিস্তারিত জানতে মাদরাসা অফিসে যোগাযোগ করুন।
+            </p>
+          </div>
+        ) : created ? (
+          <div className="space-y-6 rounded-2xl border bg-background p-6 shadow-sm md:p-8">
+            <div className="flex items-start gap-3 text-emerald-700">
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" />
+              <div>
+                <h2 className="text-xl font-bold">
+                  ভর্তি আবেদন সফলভাবে জমা হয়েছে!
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  নিচের আবেদন নম্বরটি সংরক্ষণ করুন। এটি দিয়ে আপনার আবেদনের
+                  অবস্থা ও পেমেন্ট যাচাই করতে পারবেন।
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
+              <div>
+                <p className="text-xs uppercase text-muted-foreground">
+                  Application Number
+                </p>
+                <p className="mt-0.5 font-mono text-lg font-bold text-primary">
+                  {created.applicationNo}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={copyAppNo}
+                className="gap-1.5"
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+                {copied ? "কপি হয়েছে" : "নম্বর কপি করুন"}
+              </Button>
+            </div>
+
+            {created.payment &&
+              created.payment.amount > 0 &&
+              created.payment.paymentMethod !== "CASH" && (
+                <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-5">
+                  <h3 className="font-semibold text-primary">
+                    ভর্তি ফি পেমেন্ট নির্দেশনা (৳{created.payment.amount})
+                  </h3>
+                  <div className="grid gap-2 text-sm sm:grid-cols-3">
+                    {config.paymentMethods.bkashNumber && (
+                      <div className="rounded-lg bg-background p-3">
+                        <span className="text-xs text-muted-foreground">
+                          bKash
+                        </span>
+                        <p className="font-mono font-semibold">
+                          {config.paymentMethods.bkashNumber}
+                        </p>
+                      </div>
+                    )}
+                    {config.paymentMethods.nagadNumber && (
+                      <div className="rounded-lg bg-background p-3">
+                        <span className="text-xs text-muted-foreground">
+                          Nagad
+                        </span>
+                        <p className="font-mono font-semibold">
+                          {config.paymentMethods.nagadNumber}
+                        </p>
+                      </div>
+                    )}
+                    {config.paymentMethods.rocketNumber && (
+                      <div className="rounded-lg bg-background p-3">
+                        <span className="text-xs text-muted-foreground">
+                          Rocket
+                        </span>
+                        <p className="font-mono font-semibold">
+                          {config.paymentMethods.rocketNumber}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    টাকা পাঠানোর পর নিচের বাটনে গিয়ে আপনার Transaction ID
+                    (TrxID) জমা দিন।
+                  </p>
+                </div>
+              )}
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href={`/admission/track?appNo=${encodeURIComponent(created.applicationNo)}`}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground"
+              >
+                <Search className="h-4 w-4" />
+                আবেদন ট্র্যাক ও TrxID জমা দিন
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreated(null)}
+                className="h-11 rounded-xl"
+              >
+                নতুন আবেদন করুন
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6 rounded-2xl border bg-background p-6 shadow-sm md:p-8"
+          >
+            {submitError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+                {submitError}
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="studentName" className="text-sm font-medium">
+                  শিক্ষার্থীর নাম (ইংরেজি) *
+                </label>
+                <input
+                  id="studentName"
+                  required
+                  value={form.studentName}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, studentName: e.target.value }))
+                  }
+                  placeholder="Abdullah Al Mamun"
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="nameBangla" className="text-sm font-medium">
+                  শিক্ষার্থীর নাম (বাংলা — ঐচ্ছিক)
+                </label>
+                <input
+                  id="nameBangla"
+                  value={form.nameBangla}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, nameBangla: e.target.value }))
+                  }
+                  placeholder="আব্দুল্লাহ আল মামুন"
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="dateOfBirth" className="text-sm font-medium">
+                  জন্ম তারিখ *
+                </label>
+                <input
+                  id="dateOfBirth"
+                  type="date"
+                  required
+                  value={form.dateOfBirth}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, dateOfBirth: e.target.value }))
+                  }
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="gender" className="text-sm font-medium">
+                  লিঙ্গ *
+                </label>
+                <select
+                  id="gender"
+                  value={form.gender}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, gender: e.target.value }))
+                  }
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
+                >
+                  <option value="MALE">ছাত্র (Male)</option>
+                  <option value="FEMALE">ছাত্রী (Female)</option>
+                  <option value="OTHER">অন্যান্য</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="classId" className="text-sm font-medium">
+                  শ্রেণি / জামাত *
+                </label>
+                <select
+                  id="classId"
+                  required
+                  value={form.classId}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      classId: e.target.value,
+                      sectionId: "",
+                    }))
+                  }
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
+                >
+                  <option value="">শ্রেণি নির্বাচন করুন</option>
+                  {config.classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="sectionId" className="text-sm font-medium">
+                  শাখা (ঐচ্ছিক)
+                </label>
+                <select
+                  id="sectionId"
+                  value={form.sectionId}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, sectionId: e.target.value }))
+                  }
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
+                >
+                  <option value="">শাখা নির্বাচন করুন</option>
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="residentialType"
+                  className="text-sm font-medium"
+                >
+                  আবাসিক ধরন *
+                </label>
+                <select
+                  id="residentialType"
+                  value={form.residentialType}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, residentialType: e.target.value }))
+                  }
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
+                >
+                  <option value="NON_RESIDENTIAL">অনাবাসিক</option>
+                  <option value="RESIDENTIAL">আবাসিক</option>
+                  <option value="DAY_CARE">ডে-কেয়ার</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="quranWing" className="text-sm font-medium">
+                  কুরআন বিভাগ (ঐচ্ছিক)
+                </label>
+                <select
+                  id="quranWing"
+                  value={form.quranWing}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, quranWing: e.target.value }))
+                  }
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
+                >
+                  <option value="">প্রযোজ্য নয়</option>
+                  <option value="NOORANI">নূরানী</option>
+                  <option value="QAIDA">কায়দা</option>
+                  <option value="AMPARA">আমপারা</option>
+                  <option value="NAJERA">নাযেরা</option>
+                  <option value="HEFZ">হিফজ</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="guardianName" className="text-sm font-medium">
+                  অভিভাবকের নাম *
+                </label>
+                <input
+                  id="guardianName"
+                  required
+                  value={form.guardianName}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, guardianName: e.target.value }))
+                  }
+                  placeholder="অভিভাবকের পূর্ণ নাম"
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="guardianPhone" className="text-sm font-medium">
+                  অভিভাবকের মোবাইল নম্বর *
+                </label>
+                <input
+                  id="guardianPhone"
+                  type="tel"
+                  required
+                  value={form.guardianPhone}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, guardianPhone: e.target.value }))
+                  }
+                  placeholder="01XXXXXXXXX"
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="presentAddress" className="text-sm font-medium">
+                  বর্তমান ঠিকানা
+                </label>
+                <input
+                  id="presentAddress"
+                  value={form.presentAddress}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, presentAddress: e.target.value }))
+                  }
+                  placeholder="বাসা, রাস্তা, থানা, জেলা"
+                  className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+            </div>
+
+            {config.admissionFee > 0 && (
+              <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
+                <p className="text-sm font-semibold">
+                  ভর্তি আবেদন ফি: ৳{config.admissionFee.toLocaleString()}
+                </p>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="paymentMethod"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    পেমেন্ট মাধ্যম নির্বাচন করুন
+                  </label>
+                  <select
+                    id="paymentMethod"
+                    value={form.paymentMethod}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, paymentMethod: e.target.value }))
+                    }
+                    className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+                  >
+                    <option value="BKASH">bKash (বিকাশ)</option>
+                    <option value="NAGAD">Nagad (নগদ)</option>
+                    <option value="ROCKET">Rocket (রকেট)</option>
+                    <option value="CASH">অফিসে নগদ (Cash)</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="h-12 w-full gap-2 rounded-xl text-base"
+            >
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              {submitting ? "জমা দেওয়া হচ্ছে..." : "আবেদন জমা দিন"}
+            </Button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}

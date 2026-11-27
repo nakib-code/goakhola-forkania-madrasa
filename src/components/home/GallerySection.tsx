@@ -3,44 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Images } from "lucide-react";
+import {galleryItems} from "../../data/home"
 
-const galleryItems = [
-  {
-    id: 1,
-    title: "শিক্ষার্থীদের পাঠদান",
-    category: "শিক্ষা",
-    image: "/images/gallery/gallery.jpeg",
-    className: "md:row-span-2",
-  },
-  {
-    id: 2,
-    title: "মাদরাসা প্রাঙ্গণ",
-    category: "ক্যাম্পাস",
-    image: "/images/gallery/gallery.jpeg",
-    className: "",
-  },
-  {
-    id: 3,
-    title: "শিক্ষার্থীদের কার্যক্রম",
-    category: "কার্যক্রম",
-    image: "/images/gallery/gallery.jpeg",
-    className: "",
-  },
-  {
-    id: 4,
-    title: "বার্ষিক অনুষ্ঠান",
-    category: "অনুষ্ঠান",
-    image: "/images/gallery/gallery.jpeg",
-    className: "md:col-span-2",
-  },
-  {
-    id: 5,
-    title: "স্মরণীয় মুহূর্ত",
-    category: "অনুষ্ঠান",
-    image: "/images/gallery/gallery.jpeg",
-    className: "",
-  },
-];
 
 export function GallerySection() {
   return (
