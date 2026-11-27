@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
+  getCachedBackendHandshake,
   getConnectionConfig,
-  verifyBackendHandshake,
 } from "@/lib/connection";
 
 export async function GET(req: Request) {
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     }
 
     const [verified, classesRes] = await Promise.all([
-      verifyBackendHandshake(config),
+      getCachedBackendHandshake(config),
       fetch(
         `${config.apiBaseUrl}/public/schools/${config.schoolId}/classes/active`,
         { cache: "no-store" },

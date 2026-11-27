@@ -2,6 +2,7 @@
 
 import {
   CheckCircle2,
+  Copy,
   KeyRound,
   Link2,
   Loader2,
@@ -11,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -33,6 +35,7 @@ interface ConnectionState {
 }
 
 export default function LandingAdminPage() {
+  const router = useRouter();
   const [state, setState] = useState<ConnectionState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +44,8 @@ export default function LandingAdminPage() {
   // Login form
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showKeyRecovery, setShowKeyRecovery] = useState(false);
+  const [rotatedKey, setRotatedKey] = useState("");
   const [submittingLogin, setSubmittingLogin] = useState(false);
 
   // Connection form
@@ -48,6 +53,23 @@ export default function LandingAdminPage() {
   const [schoolId, setSchoolId] = useState("");
   const [connectionKey, setConnectionKey] = useState("");
   const [savingConnection, setSavingConnection] = useState(false);
+  const [copiedEnv, setCopiedEnv] = useState(false);
+
+  const handleCopyEnvSnippet = async () => {
+    const snippet = [
+      `BACKEND_API_URL=${apiBaseUrl || state?.connection?.apiBaseUrl || "https://api.yourmanagement.com/api/v1"}`,
+      `SCHOOL_ID=${schoolId || state?.connection?.schoolId || "1"}`,
+      `WEBSITE_CONNECTION_KEY=${connectionKey.trim() || "<paste-your-mos_live_key-here>"}`,
+      "LANDING_SESSION_SECRET=<generate-a-random-32-char-secret>",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopiedEnv(true);
+      setTimeout(() => setCopiedEnv(false), 2000);
+    } catch {
+      setError("Failed to copy .env snippet to clipboard");
+    }
+  };
 
   const loadState = useCallback(async () => {
     try {
@@ -80,7 +102,11 @@ export default function LandingAdminPage() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          ...(rotatedKey.trim() ? { connectionKey: rotatedKey.trim() } : {}),
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -88,8 +114,11 @@ export default function LandingAdminPage() {
         return;
       }
       setPassword("");
+      setRotatedKey("");
+      setShowKeyRecovery(false);
       setSuccess("Signed in successfully");
       await loadState();
+      router.refresh();
     } catch {
       setError("Failed to sign in");
     } finally {
@@ -120,6 +149,7 @@ export default function LandingAdminPage() {
       setConnectionKey("");
       setSuccess(json?.message || "Connected successfully!");
       await loadState();
+      router.refresh();
     } catch {
       setError("Failed to test and save connection");
     } finally {
@@ -229,6 +259,42 @@ export default function LandingAdminPage() {
                 placeholder="Enter your landing admin password"
                 className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
+            </div>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowKeyRecovery((prev) => !prev)}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                {showKeyRecovery
+                  ? "Hide rotated connection key field"
+                  : "Connection key rotated in Management Dashboard? Update it here"}
+              </button>
+
+              {showKeyRecovery && (
+                <div className="space-y-1.5 rounded-xl border bg-muted/30 p-3.5">
+                  <label
+                    htmlFor="rotated-connection-key"
+                    className="text-xs font-medium"
+                  >
+                    New Website Connection Key
+                  </label>
+                  <input
+                    id="rotated-connection-key"
+                    type="password"
+                    value={rotatedKey}
+                    onChange={(e) => setRotatedKey(e.target.value)}
+                    placeholder="mos_live_..."
+                    className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Paste the newly rotated key from School Settings → External
+                    Website. It will be saved automatically once your email &amp;
+                    password are verified.
+                  </p>
+                </div>
+              )}
             </div>
 
             <Button
@@ -396,6 +462,38 @@ export default function LandingAdminPage() {
                   : "Test & Save Connection"}
               </Button>
             </form>
+
+            {state?.authenticated && state?.connection && (
+              <div className="space-y-3 rounded-2xl border bg-background p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold">
+                      Serverless / Vercel Environment Variables
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Add these variables in Vercel Project Settings so your
+                      connection persists across cold starts and redeployments.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleCopyEnvSnippet()}
+                    className="gap-1.5"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copiedEnv ? "Copied .env!" : "Copy .env Snippet"}
+                  </Button>
+                </div>
+                <pre className="overflow-x-auto rounded-xl bg-muted/40 p-3 font-mono text-xs text-foreground">
+                  {`BACKEND_API_URL=${apiBaseUrl || state.connection.apiBaseUrl}
+SCHOOL_ID=${schoolId || state.connection.schoolId}
+WEBSITE_CONNECTION_KEY=${connectionKey.trim() || "<your-mos_live_key>"}
+LANDING_SESSION_SECRET=<random-32-char-secret>`}
+                </pre>
+              </div>
+            )}
           </div>
         )}
       </div>

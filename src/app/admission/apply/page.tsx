@@ -14,10 +14,23 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
+const ACCOUNT_TYPE_BN: Record<string, string> = {
+  PERSONAL: "পার্সোনাল (Send Money)",
+  MERCHANT: "মার্চেন্ট (Payment)",
+  AGENT: "এজেন্ট (Cash Out)",
+};
+
 interface ClassOption {
   id: number;
   name: string;
   code: string;
+  resolvedAdmissionFee?: number;
+  feeSummary?: {
+    admission: number;
+    monthly: number | null;
+    exam: number | null;
+    session: number | null;
+  };
 }
 
 interface SectionOption {
@@ -38,8 +51,11 @@ interface AdmissionConfigData {
   hasOnlineAdmission: boolean;
   paymentMethods: {
     bkashNumber: string | null;
+    bkashType?: string;
     nagadNumber: string | null;
+    nagadType?: string;
     rocketNumber: string | null;
+    rocketType?: string;
     instruction: string | null;
   };
   classes: ClassOption[];
@@ -99,8 +115,18 @@ export default function ApplyAdmissionPage() {
         }
         const data = json.data as AdmissionConfigData;
         setConfig(data);
-        if (data.admissionFee > 0) {
-          setForm((prev) => ({ ...prev, paymentMethod: "BKASH" }));
+        const firstConfiguredMfs = data.paymentMethods.bkashNumber
+          ? "BKASH"
+          : data.paymentMethods.nagadNumber
+            ? "NAGAD"
+            : data.paymentMethods.rocketNumber
+              ? "ROCKET"
+              : "CASH";
+        if (
+          data.admissionFee > 0 ||
+          data.classes.some((c) => (c.resolvedAdmissionFee ?? 0) > 0)
+        ) {
+          setForm((prev) => ({ ...prev, paymentMethod: firstConfiguredMfs }));
         }
       })
       .catch(() => {
@@ -131,6 +157,33 @@ export default function ApplyAdmissionPage() {
       .catch(() => setSections([]));
   }, [form.classId]);
 
+  const selectedClass = config?.classes.find(
+    (c) => String(c.id) === form.classId,
+  );
+  const effectiveAdmissionFee =
+    selectedClass?.resolvedAdmissionFee ?? config?.admissionFee ?? 0;
+
+  const configuredMfsOptions: Array<{ value: string; label: string }> = [];
+  if (config?.paymentMethods.bkashNumber) {
+    configuredMfsOptions.push({ value: "BKASH", label: "bKash (বিকাশ)" });
+  }
+  if (config?.paymentMethods.nagadNumber) {
+    configuredMfsOptions.push({ value: "NAGAD", label: "Nagad (নগদ)" });
+  }
+  if (config?.paymentMethods.rocketNumber) {
+    configuredMfsOptions.push({ value: "ROCKET", label: "Rocket (রকেট)" });
+  }
+  const paymentMethodOptions = [
+    ...(configuredMfsOptions.length > 0
+      ? configuredMfsOptions
+      : [
+          { value: "BKASH", label: "bKash (বিকাশ)" },
+          { value: "NAGAD", label: "Nagad (নগদ)" },
+          { value: "ROCKET", label: "Rocket (রকেট)" },
+        ]),
+    { value: "CASH", label: "অফিসে নগদ (Cash)" },
+  ];
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -156,7 +209,7 @@ export default function ApplyAdmissionPage() {
         ...(form.presentAddress.trim()
           ? { presentAddress: form.presentAddress.trim() }
           : {}),
-        ...(config && config.admissionFee > 0
+        ...(effectiveAdmissionFee > 0
           ? { paymentMethod: form.paymentMethod }
           : {}),
       };
@@ -230,13 +283,14 @@ export default function ApplyAdmissionPage() {
                 <p className="font-semibold">
                   অনলাইন ভর্তি এখনো সক্রিয় হয়নি
                 </p>
-                <p className="text-sm opacity-90">{configError}</p>
-                <Link
-                  href="/admin"
-                  className="inline-block text-sm font-semibold underline"
-                >
-                  অ্যাডমিন কানেকশন পোর্টালে যান →
-                </Link>
+                <p className="text-sm opacity-90">
+                  {configError ||
+                    "অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা মাদরাসা অফিসে যোগাযোগ করুন।"}
+                </p>
+                <p className="text-xs opacity-80">
+                  ভর্তি সংক্রান্ত জরুরি প্রয়োজনে সরাসরি মাদরাসা অফিসে যোগাযোগ
+                  করুন।
+                </p>
               </div>
             </div>
           </div>
@@ -314,7 +368,10 @@ export default function ApplyAdmissionPage() {
                     {config.paymentMethods.bkashNumber && (
                       <div className="rounded-lg bg-background p-3">
                         <span className="text-xs text-muted-foreground">
-                          bKash
+                          bKash ·{" "}
+                          {ACCOUNT_TYPE_BN[
+                            config.paymentMethods.bkashType ?? "PERSONAL"
+                          ] ?? config.paymentMethods.bkashType}
                         </span>
                         <p className="font-mono font-semibold">
                           {config.paymentMethods.bkashNumber}
@@ -324,7 +381,10 @@ export default function ApplyAdmissionPage() {
                     {config.paymentMethods.nagadNumber && (
                       <div className="rounded-lg bg-background p-3">
                         <span className="text-xs text-muted-foreground">
-                          Nagad
+                          Nagad ·{" "}
+                          {ACCOUNT_TYPE_BN[
+                            config.paymentMethods.nagadType ?? "PERSONAL"
+                          ] ?? config.paymentMethods.nagadType}
                         </span>
                         <p className="font-mono font-semibold">
                           {config.paymentMethods.nagadNumber}
@@ -334,7 +394,10 @@ export default function ApplyAdmissionPage() {
                     {config.paymentMethods.rocketNumber && (
                       <div className="rounded-lg bg-background p-3">
                         <span className="text-xs text-muted-foreground">
-                          Rocket
+                          Rocket ·{" "}
+                          {ACCOUNT_TYPE_BN[
+                            config.paymentMethods.rocketType ?? "PERSONAL"
+                          ] ?? config.paymentMethods.rocketType}
                         </span>
                         <p className="font-mono font-semibold">
                           {config.paymentMethods.rocketNumber}
@@ -356,7 +419,7 @@ export default function ApplyAdmissionPage() {
 
             <div className="flex flex-wrap gap-3">
               <Link
-                href={`/admission/track?appNo=${encodeURIComponent(created.applicationNo)}`}
+                href={`/admission/track?appNo=${encodeURIComponent(created.applicationNo)}&phone=${encodeURIComponent(form.guardianPhone.trim())}`}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground"
               >
                 <Search className="h-4 w-4" />
@@ -589,11 +652,22 @@ export default function ApplyAdmissionPage() {
               </div>
             </div>
 
-            {config.admissionFee > 0 && (
+            {effectiveAdmissionFee > 0 && (
               <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
-                <p className="text-sm font-semibold">
-                  ভর্তি আবেদন ফি: ৳{config.admissionFee.toLocaleString()}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">
+                    ভর্তি আবেদন ফি{selectedClass ? ` (${selectedClass.name})` : ""}:{" "}
+                    <span className="text-primary">
+                      ৳{effectiveAdmissionFee.toLocaleString()}
+                    </span>
+                  </p>
+                  {selectedClass?.feeSummary?.monthly ? (
+                    <span className="text-xs text-muted-foreground">
+                      মাসিক বেতন: ৳
+                      {selectedClass.feeSummary.monthly.toLocaleString()}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="space-y-1.5">
                   <label
                     htmlFor="paymentMethod"
@@ -609,10 +683,11 @@ export default function ApplyAdmissionPage() {
                     }
                     className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
                   >
-                    <option value="BKASH">bKash (বিকাশ)</option>
-                    <option value="NAGAD">Nagad (নগদ)</option>
-                    <option value="ROCKET">Rocket (রকেট)</option>
-                    <option value="CASH">অফিসে নগদ (Cash)</option>
+                    {paymentMethodOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

@@ -1,8 +1,11 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
   createAdminSessionToken,
   getConnectionConfig,
+  invalidateHandshakeCache,
+  saveConnectionConfig,
 } from "@/lib/connection";
 
 export async function POST(req: Request) {
@@ -10,10 +13,12 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => ({}))) as {
       email?: string;
       password?: string;
+      connectionKey?: string;
     };
 
     const email = String(body.email ?? "").trim();
     const password = String(body.password ?? "");
+    const providedConnectionKey = String(body.connectionKey ?? "").trim();
 
     if (!email || !password) {
       return NextResponse.json(
@@ -26,6 +31,9 @@ export async function POST(req: Request) {
 
     // If connected to management backend, validate against management-controlled credentials
     if (config) {
+      const effectiveConnectionKey =
+        providedConnectionKey || config.connectionKey;
+
       const backendRes = await fetch(
         `${config.apiBaseUrl}/public/website/admin-login`,
         {
@@ -33,7 +41,7 @@ export async function POST(req: Request) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             schoolId: config.schoolId,
-            connectionKey: config.connectionKey,
+            connectionKey: effectiveConnectionKey,
             email,
             password,
           }),
@@ -50,6 +58,20 @@ export async function POST(req: Request) {
           },
           { status: backendRes.status || 401 },
         );
+      }
+
+      // If the admin supplied a newly rotated connection key and authenticated,
+      // persist the updated key and refresh cached branding before issuing the session cookie.
+      if (
+        providedConnectionKey &&
+        providedConnectionKey !== config.connectionKey
+      ) {
+        saveConnectionConfig({
+          ...config,
+          connectionKey: providedConnectionKey,
+        });
+        invalidateHandshakeCache();
+        revalidatePath("/", "layout");
       }
 
       const token = createAdminSessionToken({

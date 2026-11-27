@@ -14,11 +14,14 @@ export async function POST(req: Request) {
   }
 
   try {
-    const payload = await req.json();
+    const payload = (await req.json()) as Record<string, unknown>;
     const backendRes = await fetch(`${config.apiBaseUrl}/admissions/track`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        ...payload,
+        schoolId: config.schoolId,
+      }),
       cache: "no-store",
     });
 

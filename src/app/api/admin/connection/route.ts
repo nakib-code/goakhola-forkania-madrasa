@@ -1,10 +1,13 @@
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
   createAdminSessionToken,
   getConnectionConfig,
+  invalidateHandshakeCache,
   saveConnectionConfig,
+  validateBackendApiUrl,
   verifyAdminSessionToken,
   verifyBackendHandshake,
 } from "@/lib/connection";
@@ -119,16 +122,24 @@ export async function POST(req: Request) {
       );
     }
 
+    const validatedUrl = validateBackendApiUrl(apiBaseUrl);
+    if (!validatedUrl.ok) {
+      return NextResponse.json(
+        { success: false, message: validatedUrl.message },
+        { status: 400 },
+      );
+    }
+
     const candidate = {
-      apiBaseUrl: apiBaseUrl.replace(/\/+$/, "").endsWith("/api/v1")
-        ? apiBaseUrl.replace(/\/+$/, "")
-        : `${apiBaseUrl.replace(/\/+$/, "")}/api/v1`,
+      apiBaseUrl: validatedUrl.apiBaseUrl,
       schoolId,
       connectionKey,
     };
 
     const verified = await verifyBackendHandshake(candidate);
     const saved = saveConnectionConfig(candidate);
+    invalidateHandshakeCache();
+    revalidatePath("/", "layout");
 
     const classesRes = await fetch(
       `${saved.config.apiBaseUrl}/public/schools/${saved.config.schoolId}/classes/active`,
@@ -161,20 +172,22 @@ export async function POST(req: Request) {
       },
     });
 
-    // If this was initial pairing, also establish an admin session
-    if (!session) {
-      const token = createAdminSessionToken({
-        email: verified.school.email || `admin@school-${schoolId}`,
-        schoolId,
-      });
-      res.cookies.set(ADMIN_SESSION_COOKIE, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60,
-      });
-    }
+    // Always re-sign and set the admin session cookie with the latest secret/config
+    // so rotating the connection key never logs out an already-authenticated admin.
+    const token = createAdminSessionToken({
+      email:
+        session?.email ||
+        verified.school.email ||
+        `admin@school-${schoolId}`,
+      schoolId,
+    });
+    res.cookies.set(ADMIN_SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60,
+    });
 
     return res;
   } catch (error) {

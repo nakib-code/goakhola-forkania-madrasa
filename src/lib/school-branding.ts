@@ -1,4 +1,9 @@
-import { getConnectionConfig, verifyBackendHandshake } from "@/lib/connection";
+import { cache } from "react";
+import {
+  getCachedBackendHandshake,
+  getConnectionConfig,
+  invalidateHandshakeCache,
+} from "@/lib/connection";
 
 export interface SchoolBranding {
   name: string;
@@ -20,14 +25,18 @@ export const DEFAULT_SCHOOL_BRANDING: SchoolBranding = {
   connected: false,
 };
 
-export async function getSchoolBranding(): Promise<SchoolBranding> {
+export function invalidateSchoolBrandingCache(): void {
+  invalidateHandshakeCache();
+}
+
+export const getSchoolBranding = cache(async (): Promise<SchoolBranding> => {
   const config = getConnectionConfig();
   if (!config) {
     return DEFAULT_SCHOOL_BRANDING;
   }
 
   try {
-    const verified = await verifyBackendHandshake(config);
+    const verified = await getCachedBackendHandshake(config);
     return {
       name: verified.school.name || DEFAULT_SCHOOL_BRANDING.name,
       code: verified.school.code ?? null,
@@ -40,4 +49,4 @@ export async function getSchoolBranding(): Promise<SchoolBranding> {
   } catch {
     return DEFAULT_SCHOOL_BRANDING;
   }
-}
+});

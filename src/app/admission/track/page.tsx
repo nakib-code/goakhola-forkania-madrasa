@@ -9,9 +9,30 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, Suspense, useEffect, useState } from "react";
+import { type FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+
+const ADMISSION_STATUS_BN: Record<string, string> = {
+  PENDING: "পর্যালোচনাধীন (অপেক্ষমাণ)",
+  APPROVED: "ভর্তি অনুমোদিত",
+  REJECTED: "আবেদন বাতিল",
+};
+
+const PAYMENT_STATUS_BN: Record<string, string> = {
+  PENDING: "যাচাইয়ের অপেক্ষায়",
+  PAID: "পরিশোধিত ও যাচাইকৃত",
+  VERIFIED: "যাচাইকৃত",
+  FAILED: "বাতিল — পুনরায় TrxID দিন",
+  REJECTED: "বাতিল — পুনরায় TrxID দিন",
+  CANCELLED: "বাতিল",
+};
+
+const ACCOUNT_TYPE_BN: Record<string, string> = {
+  PERSONAL: "পার্সোনাল (Send Money)",
+  MERCHANT: "মার্চেন্ট (Payment)",
+  AGENT: "এজেন্ট (Cash Out)",
+};
 
 interface TrackResult {
   applicationNo: string;
@@ -25,6 +46,12 @@ interface TrackResult {
     class: { name: string } | null;
     section: { name: string } | null;
   };
+  approvedStudent?: {
+    studentId: string;
+    rollNumber: number | null;
+    className: string | null;
+    sectionName: string | null;
+  } | null;
   payment: {
     amount: number;
     paymentMethod: string;
@@ -51,15 +78,58 @@ function TrackAdmissionInner() {
   const [trxMessage, setTrxMessage] = useState<string | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<{
     bkashNumber: string | null;
+    bkashType?: string;
     nagadNumber: string | null;
+    nagadType?: string;
     rocketNumber: string | null;
+    rocketType?: string;
     instruction: string | null;
   } | null>(null);
+  const autoTrackedRef = useRef(false);
+
+  const fetchTrack = useCallback(async (appNo: string, contact: string) => {
+    const isEmail = contact.includes("@");
+    const res = await fetch("/api/admission/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        applicationNo: appNo.trim(),
+        ...(isEmail ? { studentEmail: contact.trim() } : { guardianPhone: contact.trim() }),
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json?.message || "আবেদন খুঁজে পাওয়া যায়নি");
+    }
+    return json.data as TrackResult;
+  }, []);
 
   useEffect(() => {
-    const prefill = searchParams.get("appNo");
-    if (prefill) setApplicationNo(prefill);
-  }, [searchParams]);
+    const prefillAppNo = searchParams.get("appNo");
+    const prefillPhone = searchParams.get("phone");
+    if (prefillAppNo) setApplicationNo(prefillAppNo);
+    if (prefillPhone) setGuardianPhone(prefillPhone);
+
+    if (prefillAppNo && prefillPhone && !autoTrackedRef.current) {
+      autoTrackedRef.current = true;
+      setLoading(true);
+      setError(null);
+      fetchTrack(prefillAppNo, prefillPhone)
+        .then((data) => setResult(data))
+        .catch((err) =>
+          setError(err instanceof Error ? err.message : "ট্র্যাক করা যায়নি"),
+        )
+        .finally(() => setLoading(false));
+    }
+  }, [searchParams, fetchTrack]);
+
+  useEffect(() => {
+    if (!result?.payment) return;
+    const pm = result.payment.paymentMethod;
+    if (pm === "BKASH" || pm === "NAGAD" || pm === "ROCKET") {
+      setTrxMethod(pm);
+    }
+  }, [result]);
 
   useEffect(() => {
     let active = true;
@@ -75,23 +145,6 @@ function TrackAdmissionInner() {
       active = false;
     };
   }, []);
-
-  const fetchTrack = async (appNo: string, contact: string) => {
-    const isEmail = contact.includes("@");
-    const res = await fetch("/api/admission/track", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        applicationNo: appNo.trim(),
-        ...(isEmail ? { studentEmail: contact.trim() } : { guardianPhone: contact.trim() }),
-      }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(json?.message || "আবেদন খুঁজে পাওয়া যায়নি");
-    }
-    return json.data as TrackResult;
-  };
 
   const handleTrack = async (e: FormEvent) => {
     e.preventDefault();
@@ -254,7 +307,7 @@ function TrackAdmissionInner() {
                 ) : (
                   <Clock3 className="h-3.5 w-3.5" />
                 )}
-                {result.status}
+                {ADMISSION_STATUS_BN[result.status] ?? result.status}
               </span>
             </div>
 
@@ -281,6 +334,37 @@ function TrackAdmissionInner() {
               </div>
             </div>
 
+            {result.status === "APPROVED" && result.approvedStudent && (
+              <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950">
+                <p className="font-semibold text-emerald-800">
+                  অভিনন্দন! আপনার ভর্তি নিশ্চিত হয়েছে
+                </p>
+                <div className="grid gap-3 pt-1 sm:grid-cols-3">
+                  <div>
+                    <p className="text-xs text-emerald-700">Student ID</p>
+                    <p className="font-mono font-bold">
+                      {result.approvedStudent.studentId}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-emerald-700">শ্রেণি ও শাখা</p>
+                    <p className="font-semibold">
+                      {result.approvedStudent.className ?? "—"}
+                      {result.approvedStudent.sectionName
+                        ? ` (${result.approvedStudent.sectionName})`
+                        : ""}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-emerald-700">রোল নম্বর</p>
+                    <p className="font-mono font-bold">
+                      {result.approvedStudent.rollNumber ?? "নির্ধারিত হয়নি"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {result.rejectionReason && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                 <strong>বাতিলের কারণ:</strong> {result.rejectionReason}
@@ -293,8 +377,19 @@ function TrackAdmissionInner() {
                   <p className="font-semibold">
                     পেমেন্ট: ৳{result.payment.amount} ({result.payment.paymentMethod})
                   </p>
-                  <span className="rounded-full border px-2.5 py-0.5 text-xs font-medium">
-                    {result.payment.status}
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                      result.payment.status === "PAID" ||
+                      result.payment.status === "VERIFIED"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : result.payment.status === "FAILED" ||
+                            result.payment.status === "REJECTED"
+                          ? "border-red-200 bg-red-50 text-red-700"
+                          : "border-amber-200 bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {PAYMENT_STATUS_BN[result.payment.status] ??
+                      result.payment.status}
                   </span>
                 </div>
 
@@ -336,7 +431,10 @@ function TrackAdmissionInner() {
                               {paymentMethods.bkashNumber && (
                                 <div className="rounded-md bg-background p-2">
                                   <span className="text-muted-foreground">
-                                    bKash
+                                    bKash ·{" "}
+                                    {ACCOUNT_TYPE_BN[
+                                      paymentMethods.bkashType ?? "PERSONAL"
+                                    ] ?? paymentMethods.bkashType}
                                   </span>
                                   <p className="font-mono font-semibold">
                                     {paymentMethods.bkashNumber}
@@ -346,7 +444,10 @@ function TrackAdmissionInner() {
                               {paymentMethods.nagadNumber && (
                                 <div className="rounded-md bg-background p-2">
                                   <span className="text-muted-foreground">
-                                    Nagad
+                                    Nagad ·{" "}
+                                    {ACCOUNT_TYPE_BN[
+                                      paymentMethods.nagadType ?? "PERSONAL"
+                                    ] ?? paymentMethods.nagadType}
                                   </span>
                                   <p className="font-mono font-semibold">
                                     {paymentMethods.nagadNumber}
@@ -356,7 +457,10 @@ function TrackAdmissionInner() {
                               {paymentMethods.rocketNumber && (
                                 <div className="rounded-md bg-background p-2">
                                   <span className="text-muted-foreground">
-                                    Rocket
+                                    Rocket ·{" "}
+                                    {ACCOUNT_TYPE_BN[
+                                      paymentMethods.rocketType ?? "PERSONAL"
+                                    ] ?? paymentMethods.rocketType}
                                   </span>
                                   <p className="font-mono font-semibold">
                                     {paymentMethods.rocketNumber}
@@ -381,9 +485,34 @@ function TrackAdmissionInner() {
                           }
                           className="h-10 rounded-lg border bg-background px-3 text-sm"
                         >
-                          <option value="BKASH">bKash</option>
-                          <option value="NAGAD">Nagad</option>
-                          <option value="ROCKET">Rocket</option>
+                          {(() => {
+                            const configured: Array<{
+                              value: "BKASH" | "NAGAD" | "ROCKET";
+                              label: string;
+                            }> = [];
+                            if (paymentMethods?.bkashNumber)
+                              configured.push({ value: "BKASH", label: "bKash" });
+                            if (paymentMethods?.nagadNumber)
+                              configured.push({ value: "NAGAD", label: "Nagad" });
+                            if (paymentMethods?.rocketNumber)
+                              configured.push({
+                                value: "ROCKET",
+                                label: "Rocket",
+                              });
+                            const options =
+                              configured.length > 0
+                                ? configured
+                                : [
+                                    { value: "BKASH" as const, label: "bKash" },
+                                    { value: "NAGAD" as const, label: "Nagad" },
+                                    { value: "ROCKET" as const, label: "Rocket" },
+                                  ];
+                            return options.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ));
+                          })()}
                         </select>
                         <input
                           required
