@@ -1,20 +1,22 @@
+import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 
-import { Mail, MapPin, Phone } from "lucide-react";
-
-import { contactInfo } from "@/data/home";
+import { SchoolLogo } from "@/components/layout/SchoolLogo";
+import type { SchoolBranding } from "@/lib/school-branding";
 
 const quickLinks = [
   { label: "হোম", href: "/" },
-  { label: "আমাদের সম্পর্কে", href: "/about" },
-  { label: "ইতিহাস", href: "/history" },
-  { label: "নোটিশ", href: "/notices" },
-  { label: "শিক্ষক মণ্ডলী", href: "/teachers" },
-  { label: "গ্যালারি", href: "/gallery" },
-  { label: "যোগাযোগ", href: "/contact" },
+  { label: "নোটিশ", href: "/notice" },
+  { label: "ভর্তি তথ্য", href: "/admission" },
+  { label: "ভর্তি আবেদন", href: "/admission/apply" },
+  { label: "আবেদন ট্র্যাক করুন", href: "/admission/track" },
 ];
 
-export function Footer() {
+export function Footer({ branding }: { branding: SchoolBranding }) {
+  const hasContact = Boolean(
+    branding.address || branding.phone || branding.email,
+  );
+
   return (
     <footer className="border-t bg-muted/30">
       <div className="container mx-auto px-4">
@@ -22,11 +24,13 @@ export function Footer() {
         <div className="grid gap-10 py-12 sm:py-16 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <Link href="/" className="inline-block">
-              <h2 className="text-xl font-bold sm:text-2xl">
-                দারুল {" "}
-                <span className="text-primary">উলূম মাদরাসা</span>
-              </h2>
+            <Link href="/" className="inline-flex items-center gap-3">
+              <SchoolLogo
+                logo={branding.logo}
+                name={branding.name}
+                sizeClass="size-10"
+              />
+              <h2 className="text-xl font-bold sm:text-2xl">{branding.name}</h2>
             </Link>
 
             <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">
@@ -56,27 +60,40 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-semibold">যোগাযোগ</h3>
 
-            <div className="mt-4 space-y-4">
-              {contactInfo.slice(0, 3).map((item) => {
-                const Icon =
-                  item.title === "ঠিকানা"
-                    ? MapPin
-                    : item.title === "ফোন"
-                      ? Phone
-                      : Mail;
+            <div className="mt-4 space-y-3.5 text-sm text-muted-foreground">
+              {branding.address && (
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="break-words">{branding.address}</span>
+                </div>
+              )}
 
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    className="flex items-start gap-3 text-sm text-muted-foreground transition-colors hover:text-primary"
-                  >
-                    <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+              {branding.phone && (
+                <a
+                  href={`tel:${branding.phone}`}
+                  className="flex items-start gap-3 transition-colors hover:text-primary"
+                >
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="break-all">{branding.phone}</span>
+                </a>
+              )}
 
-                    <span className="break-all">{item.value}</span>
-                  </Link>
-                );
-              })}
+              {branding.email && (
+                <a
+                  href={`mailto:${branding.email}`}
+                  className="flex items-start gap-3 transition-colors hover:text-primary"
+                >
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="break-all">{branding.email}</span>
+                </a>
+              )}
+
+              {!hasContact && (
+                <p className="text-xs text-muted-foreground">
+                  প্রতিষ্ঠানের যোগাযোগের তথ্য স্কুল সেটিংস থেকে হালনাগাদ করা
+                  হবে।
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -84,8 +101,7 @@ export function Footer() {
         {/* Bottom */}
         <div className="flex flex-col gap-3 border-t py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p className="text-xs text-muted-foreground sm:text-sm">
-            © {new Date().getFullYear()} গোয়াখোলা ফোরকানিয়া মাদ্রাসা।
-            সর্বস্বত্ব সংরক্ষিত।
+            © {new Date().getFullYear()} {branding.name}। সর্বস্বত্ব সংরক্ষিত।
           </p>
 
           <p className="text-xs text-muted-foreground">
@@ -96,4 +112,3 @@ export function Footer() {
     </footer>
   );
 }
-

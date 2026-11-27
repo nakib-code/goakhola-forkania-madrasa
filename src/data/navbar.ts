@@ -6,23 +6,11 @@ export const navItems: NavItem[] = [
     href: "/",
   },
   {
-    label: "আমাদের সম্পর্কে",
-    href: "/about",
-  },
-  {
-    label: "ইতিহাস",
-    href: "/history",
-  },
-  {
-    label: "শিক্ষাব্যবস্থা",
-    href: "/education",
-  },
-  {
     label: "নোটিশ",
     href: "/notice",
   },
   {
-    label: "যোগাযোগ",
-    href: "/contact",
+    label: "ভর্তি তথ্য",
+    href: "/admission",
   },
 ];

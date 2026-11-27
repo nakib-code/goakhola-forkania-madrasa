@@ -49,11 +49,32 @@ function TrackAdmissionInner() {
   const [senderPhone, setSenderPhone] = useState("");
   const [submittingTrx, setSubmittingTrx] = useState(false);
   const [trxMessage, setTrxMessage] = useState<string | null>(null);
+  const [paymentMethods, setPaymentMethods] = useState<{
+    bkashNumber: string | null;
+    nagadNumber: string | null;
+    rocketNumber: string | null;
+    instruction: string | null;
+  } | null>(null);
 
   useEffect(() => {
     const prefill = searchParams.get("appNo");
     if (prefill) setApplicationNo(prefill);
   }, [searchParams]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admission/config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.data?.paymentMethods) {
+          setPaymentMethods(json.data.paymentMethods);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const fetchTrack = async (appNo: string, contact: string) => {
     const isEmail = contact.includes("@");
@@ -302,6 +323,54 @@ function TrackAdmissionInner() {
                       <p className="text-sm font-semibold">
                         মোবাইল ব্যাংকিং Transaction ID (TrxID) জমা দিন
                       </p>
+                      {paymentMethods &&
+                        (paymentMethods.bkashNumber ||
+                          paymentMethods.nagadNumber ||
+                          paymentMethods.rocketNumber) && (
+                          <div className="space-y-2 rounded-lg border border-primary/15 bg-primary/5 p-3">
+                            <p className="text-xs font-medium text-primary">
+                              নিচের নম্বরে ৳{result.payment.amount} পাঠিয়ে TrxID
+                              জমা দিন:
+                            </p>
+                            <div className="grid gap-2 text-xs sm:grid-cols-3">
+                              {paymentMethods.bkashNumber && (
+                                <div className="rounded-md bg-background p-2">
+                                  <span className="text-muted-foreground">
+                                    bKash
+                                  </span>
+                                  <p className="font-mono font-semibold">
+                                    {paymentMethods.bkashNumber}
+                                  </p>
+                                </div>
+                              )}
+                              {paymentMethods.nagadNumber && (
+                                <div className="rounded-md bg-background p-2">
+                                  <span className="text-muted-foreground">
+                                    Nagad
+                                  </span>
+                                  <p className="font-mono font-semibold">
+                                    {paymentMethods.nagadNumber}
+                                  </p>
+                                </div>
+                              )}
+                              {paymentMethods.rocketNumber && (
+                                <div className="rounded-md bg-background p-2">
+                                  <span className="text-muted-foreground">
+                                    Rocket
+                                  </span>
+                                  <p className="font-mono font-semibold">
+                                    {paymentMethods.rocketNumber}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                            {paymentMethods.instruction && (
+                              <p className="text-xs text-muted-foreground">
+                                {paymentMethods.instruction}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       <div className="grid gap-3 sm:grid-cols-3">
                         <select
                           value={trxMethod}

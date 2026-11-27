@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import {
-  Geist,
-  Geist_Mono,
-  Noto_Sans_Bengali,
-} from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 
 import "./globals.css";
-import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/navbar";
+import { getSchoolBranding } from "@/lib/school-branding";
+
+export const dynamic = "force-dynamic";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,29 +23,34 @@ const notoSansBengali = Noto_Sans_Bengali({
   subsets: ["bengali"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Darul Uloom Madrasa",
-    template: "%s | Darul Uloom Madrasa",
-  },
-  description:
-    "দ্বীনি ও আধুনিক শিক্ষার সমন্বয়ে আদর্শ প্রজন্ম গড়ার প্রত্যয়ে পরিচালিত একটি শিক্ষা প্রতিষ্ঠান।",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getSchoolBranding();
+  return {
+    title: {
+      default: branding.name,
+      template: `%s | ${branding.name}`,
+    },
+    description:
+      "দ্বীনি ও আধুনিক শিক্ষার সমন্বয়ে আদর্শ প্রজন্ম গড়ার প্রত্যয়ে পরিচালিত একটি শিক্ষা প্রতিষ্ঠান।",
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const branding = await getSchoolBranding();
+
   return (
     <html
       lang="bn"
       className={`${geistSans.variable} ${geistMono.variable} ${notoSansBengali.variable} h-full antialiased`}
     >
       <body>
-        <Navbar />
+        <Navbar branding={branding} />
         {children}
-        <Footer />
+        <Footer branding={branding} />
       </body>
     </html>
   );

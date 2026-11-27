@@ -1,25 +1,20 @@
-import { AboutSection } from "@/components/home/AboutSection";
 import { AdmissionCTASection } from "@/components/home/AdmissionCTASection";
 import { ContactSection } from "@/components/home/ContactSection";
-import { FeaturesSection } from "@/components/home/FeaturesSection";
-import { GallerySection } from "@/components/home/GallerySection";
 import { Hero } from "@/components/home/Hero";
-import { MuhtamimMessage } from "@/components/home/MuhtamimMessage";
 import { NoticeSection } from "@/components/home/NoticeSection";
-import { TeachersSection } from "@/components/home/TeachersSection";
+import { getSchoolBranding } from "@/lib/school-branding";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const branding = await getSchoolBranding();
+
   return (
     <div className="container-common">
-      <Hero/>
-      <AboutSection />
-      <MuhtamimMessage />
-      <FeaturesSection />
+      <Hero branding={branding} />
       <NoticeSection />
-      <GallerySection />
-      <TeachersSection />
-      <AdmissionCTASection />
-      <ContactSection />
+      <AdmissionCTASection branding={branding} />
+      <ContactSection branding={branding} />
     </div>
-    );
+  );
 }

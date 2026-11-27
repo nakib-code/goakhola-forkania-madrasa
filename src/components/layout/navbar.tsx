@@ -1,35 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-
 import { Menu, Phone, X } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
-import { navItems } from "@/data/navbar";
+import { SchoolLogo } from "@/components/layout/SchoolLogo";
 import { Button } from "@/components/ui/button";
+import { navItems } from "@/data/navbar";
+import type { SchoolBranding } from "@/lib/school-branding";
 
-export function Navbar() {
+export function Navbar({ branding }: { branding: SchoolBranding }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-     {/* Top Information Bar  */}
+      {/* Top Information Bar */}
       <div className="border-b border-primary/10 bg-primary text-primary-foreground">
         <div className="container-common">
           <div className="flex h-9 items-center justify-between gap-3 sm:h-10">
-            {/* Madrasa Name */}
             <p className="truncate text-xs font-medium sm:text-sm">
-              দারুল উলূম মাদরাসা
+              {branding.name}
             </p>
 
-            {/* Phone */}
-            <a
-              href="tel:01856682104"
-              className="flex shrink-0 items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 sm:text-sm"
-            >
-              <Phone className="size-3.5 sm:size-4" />
-              <span>01856682104</span>
-            </a>
+            {branding.phone ? (
+              <a
+                href={`tel:${branding.phone}`}
+                className="flex shrink-0 items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 sm:text-sm"
+              >
+                <Phone className="size-3.5 sm:size-4" />
+                <span>{branding.phone}</span>
+              </a>
+            ) : (
+              <Link
+                href="/admission/apply"
+                className="shrink-0 text-xs font-medium transition-opacity hover:opacity-80 sm:text-sm"
+              >
+                অনলাইন ভর্তি চলছে
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -42,17 +50,13 @@ export function Navbar() {
             <Link
               href="/"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2"
+              className="flex min-w-0 items-center gap-2.5"
             >
-              {/* Logo Icon */}
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
-                D
-              </span>
+              <SchoolLogo logo={branding.logo} name={branding.name} />
 
-              {/* Logo Text */}
-              <div className="leading-none">
-                <span className="block text-base font-bold tracking-tight">
-                  দারুল উলূম
+              <div className="min-w-0 leading-none">
+                <span className="block truncate text-base font-bold tracking-tight">
+                  {branding.name}
                 </span>
 
                 <span className="mt-1 block text-[10px] text-muted-foreground">
@@ -99,11 +103,7 @@ export function Navbar() {
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
             >
-              {open ? (
-                <X className="size-5" />
-              ) : (
-                <Menu className="size-5" />
-              )}
+              {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </Button>
           </div>
 

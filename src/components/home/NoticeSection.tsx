@@ -46,7 +46,7 @@ export function NoticeSection() {
           {notices.map((notice) => (
             <Link
               key={notice.id}
-              href={`/notice/${notice.id}`}
+              href="/notice"
               className="group block rounded-2xl border bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-red-500/30 hover:shadow-md sm:p-5"
             >
               <div className="flex items-start gap-3 sm:gap-5">

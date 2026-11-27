@@ -232,10 +232,10 @@ export default function ApplyAdmissionPage() {
                 </p>
                 <p className="text-sm opacity-90">{configError}</p>
                 <Link
-                  href="/contact"
+                  href="/admin"
                   className="inline-block text-sm font-semibold underline"
                 >
-                  সরাসরি অফিসে যোগাযোগ করুন →
+                  অ্যাডমিন কানেকশন পোর্টালে যান →
                 </Link>
               </div>
             </div>
@@ -248,6 +248,21 @@ export default function ApplyAdmissionPage() {
             <p className="mt-1 text-sm">
               বিস্তারিত জানতে মাদরাসা অফিসে যোগাযোগ করুন।
             </p>
+          </div>
+        ) : config.classes.length === 0 ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+              <div className="space-y-1.5">
+                <p className="font-semibold">
+                  ভর্তির জন্য এখনো কোনো সক্রিয় শ্রেণি (Class) যুক্ত করা হয়নি।
+                </p>
+                <p className="text-sm opacity-90">
+                  স্কুল ম্যানেজমেন্ট ড্যাশবোর্ড থেকে অন্তত একটি সক্রিয় শ্রেণি
+                  তৈরি করলে ভর্তি ফর্মটি স্বয়ংক্রিয়ভাবে চালু হয়ে যাবে।
+                </p>
+              </div>
+            </div>
           </div>
         ) : created ? (
           <div className="space-y-6 rounded-2xl border bg-background p-6 shadow-sm md:p-8">
@@ -327,6 +342,11 @@ export default function ApplyAdmissionPage() {
                       </div>
                     )}
                   </div>
+                  {config.paymentMethods.instruction && (
+                    <p className="rounded-lg bg-background/80 p-3 text-xs text-foreground">
+                      {config.paymentMethods.instruction}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     টাকা পাঠানোর পর নিচের বাটনে গিয়ে আপনার Transaction ID
                     (TrxID) জমা দিন।

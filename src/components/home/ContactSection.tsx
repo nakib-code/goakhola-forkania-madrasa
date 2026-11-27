@@ -1,9 +1,40 @@
+import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, MapPin } from "lucide-react";
 
-import { contactInfo, contactSectionData } from "@/data/home";
+import { contactSectionData } from "@/data/home";
+import type { SchoolBranding } from "@/lib/school-branding";
 
-export function ContactSection() {
+export function ContactSection({ branding }: { branding: SchoolBranding }) {
+  const items = [
+    branding.address
+      ? {
+          id: "address",
+          title: "ঠিকানা",
+          value: branding.address,
+          href: null,
+          icon: MapPin,
+        }
+      : null,
+    branding.phone
+      ? {
+          id: "phone",
+          title: "ফোন",
+          value: branding.phone,
+          href: `tel:${branding.phone}`,
+          icon: Phone,
+        }
+      : null,
+    branding.email
+      ? {
+          id: "email",
+          title: "ইমেইল",
+          value: branding.email,
+          href: `mailto:${branding.email}`,
+          icon: Mail,
+        }
+      : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null);
+
   return (
     <section className="section-common">
       <div className="container-common">
@@ -26,73 +57,67 @@ export function ContactSection() {
         </div>
 
         {/* Content */}
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-          {/* Contact Information */}
-          <div className="space-y-3 sm:space-y-4">
-            {contactInfo.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="group flex items-start gap-4 rounded-2xl border bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
-                >
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Icon className="size-5" />
+        <div className="mx-auto max-w-3xl space-y-4">
+          {items.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {items.map((item) => {
+                const Icon = item.icon;
+                const inner = (
+                  <>
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Icon className="size-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {item.title}
+                      </p>
+                      <p className="mt-1 break-words text-sm font-medium leading-6 sm:text-base">
+                        {item.value}
+                      </p>
+                    </div>
+                  </>
+                );
+
+                return item.href ? (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    className="flex items-start gap-4 rounded-2xl border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-4 rounded-2xl border bg-card p-5 sm:col-span-2"
+                  >
+                    {inner}
                   </div>
-
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {item.title}
-                    </p>
-
-                    <p className="mt-1 break-words text-sm font-medium leading-6 sm:text-base">
-                      {item.value}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-
-            {/* CTA */}
-            <div className="pt-3">
-              <Link
-                href="/contact"
-                className="button-common button-primary w-full sm:w-auto"
-              >
-                {contactSectionData.detailsButton}
-
-                <ArrowRight className="size-4" />
-              </Link>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Map */}
-          <div className="overflow-hidden rounded-2xl border bg-muted shadow-sm">
-            <div className="flex min-h-[320px] items-center justify-center sm:min-h-[380px] lg:min-h-[430px]">
-              <div className="px-6 text-center">
-                <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <MapPin className="size-7" />
-                </div>
-
-                <h3 className="mt-4 text-lg font-semibold">
-                  {contactSectionData.mapTitle}
-                </h3>
-
-                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
-                  {contactSectionData.mapDescription}
-                </p>
-
-                <Link
-                  href="#"
-                  className="group mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary"
-                >
-                  {contactSectionData.mapButton}
-
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-                </Link>
-              </div>
+          ) : (
+            <div className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">
+              {branding.name}-এর যোগাযোগের ঠিকানা, ফোন ও ইমেইল স্কুল ম্যানেজমেন্ট
+              ড্যাশবোর্ডের Settings → General &amp; Branding থেকে হালনাগাদ করলে
+              এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।
             </div>
+          )}
+
+          <div className="flex flex-wrap justify-center gap-3 pt-4">
+            <Link
+              href="/admission/apply"
+              className="button-common button-primary"
+            >
+              ভর্তি আবেদন করুন
+              <ArrowRight className="ml-2 size-4" />
+            </Link>
+            <Link
+              href="/admission/track"
+              className="button-common button-outline"
+            >
+              আবেদন ট্র্যাক করুন
+            </Link>
           </div>
         </div>
       </div>

@@ -1,9 +1,10 @@
+import { ArrowRight, BookOpen, ChevronDown, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, ChevronDown } from "lucide-react";
 import { heroData } from "@/data/home";
+import type { SchoolBranding } from "@/lib/school-branding";
 
-export function Hero() {
+export function Hero({ branding }: { branding: SchoolBranding }) {
   return (
     <section className="section-common overflow-hidden py-8 md:py-16">
       <div className="flex flex-col gap-10 md:flex-row md:items-center md:gap-12">
@@ -29,22 +30,21 @@ export function Hero() {
 
           {/* Actions */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-              <Link
-                href="/admission"
-                className="button-common button-primary"
-              >
-                {heroData.admissionButton}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
+            <Link
+              href="/admission/apply"
+              className="button-common button-primary"
+            >
+              ভর্তি আবেদন করুন
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
 
-              <Link
-                href="/about"
-                className="button-common button-outline"
-              >
-                {heroData.aboutButton}
-              </Link>
-            </div>
+            <Link
+              href="/admission/track"
+              className="button-common button-outline gap-2"
+            >
+              <Search className="h-4 w-4" />
+              আবেদন ট্র্যাক করুন
+            </Link>
           </div>
 
           {/* Small Trust Info */}
@@ -54,10 +54,10 @@ export function Hero() {
             </div>
 
             <div className="text-left">
-              <p className="text-sm font-semibold">{heroData.trustTitle}</p>
+              <p className="text-sm font-semibold">{branding.name}</p>
 
               <p className="text-xs text-muted-foreground">
-                {heroData.trustDescription}
+                {heroData.trustTitle}
               </p>
             </div>
           </div>
@@ -70,7 +70,7 @@ export function Hero() {
             <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-primary/10 shadow-xl">
               <Image
                 src={heroData.image}
-                alt={heroData.imageAlt}
+                alt={branding.name}
                 fill
                 priority
                 className="object-cover"
