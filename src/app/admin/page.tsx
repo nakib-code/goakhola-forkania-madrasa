@@ -90,8 +90,28 @@ export default function LandingAdminPage() {
   }, []);
 
   useEffect(() => {
-    loadState();
-  }, [loadState]);
+    let active = true;
+    fetch("/api/admin/connection", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return;
+        const data = json.data as ConnectionState;
+        setState(data);
+        if (data.connection) {
+          setApiBaseUrl(data.connection.apiBaseUrl);
+          setSchoolId(String(data.connection.schoolId));
+        }
+      })
+      .catch(() => {
+        if (active) setError("Failed to load connection state");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();

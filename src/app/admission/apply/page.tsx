@@ -146,7 +146,6 @@ export default function ApplyAdmissionPage() {
 
   useEffect(() => {
     if (!form.classId) {
-      setSections([]);
       return;
     }
     const controller = new AbortController();
@@ -545,13 +544,15 @@ export default function ApplyAdmissionPage() {
                   id="classId"
                   required
                   value={form.classId}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextClassId = e.target.value;
+                    if (!nextClassId) setSections([]);
                     setForm((p) => ({
                       ...p,
-                      classId: e.target.value,
+                      classId: nextClassId,
                       sectionId: "",
-                    }))
-                  }
+                    }));
+                  }}
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
                   <option value="">শ্রেণি নির্বাচন করুন</option>
@@ -576,7 +577,7 @@ export default function ApplyAdmissionPage() {
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
                   <option value="">শাখা নির্বাচন করুন</option>
-                  {sections.map((s) => (
+                  {(form.classId ? sections : []).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>

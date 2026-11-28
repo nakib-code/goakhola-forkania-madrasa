@@ -63,16 +63,20 @@ interface TrackResult {
 
 function TrackAdmissionInner() {
   const searchParams = useSearchParams();
-  const [applicationNo, setApplicationNo] = useState("");
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [loading, setLoading] = useState(false);
+  const initialAppNo = searchParams.get("appNo") ?? "";
+  const initialPhone = searchParams.get("phone") ?? "";
+  const [applicationNo, setApplicationNo] = useState(initialAppNo);
+  const [guardianPhone, setGuardianPhone] = useState(initialPhone);
+  const [loading, setLoading] = useState(
+    Boolean(initialAppNo && initialPhone),
+  );
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TrackResult | null>(null);
   const [verifiedContact, setVerifiedContact] = useState("");
 
-  const [trxMethod, setTrxMethod] = useState<"BKASH" | "NAGAD" | "ROCKET">(
-    "BKASH",
-  );
+  const [selectedTrxMethod, setSelectedTrxMethod] = useState<
+    "BKASH" | "NAGAD" | "ROCKET" | null
+  >(null);
   const [trxId, setTrxId] = useState("");
   const [senderPhone, setSenderPhone] = useState("");
   const [submittingTrx, setSubmittingTrx] = useState(false);
@@ -108,13 +112,9 @@ function TrackAdmissionInner() {
   useEffect(() => {
     const prefillAppNo = searchParams.get("appNo");
     const prefillPhone = searchParams.get("phone");
-    if (prefillAppNo) setApplicationNo(prefillAppNo);
-    if (prefillPhone) setGuardianPhone(prefillPhone);
 
     if (prefillAppNo && prefillPhone && !autoTrackedRef.current) {
       autoTrackedRef.current = true;
-      setLoading(true);
-      setError(null);
       fetchTrack(prefillAppNo, prefillPhone)
         .then((data) => {
           setResult(data);
@@ -127,23 +127,30 @@ function TrackAdmissionInner() {
     }
   }, [searchParams, fetchTrack]);
 
-  useEffect(() => {
-    const configured: Array<"BKASH" | "NAGAD" | "ROCKET"> = [];
-    if (paymentMethods?.bkashNumber) configured.push("BKASH");
-    if (paymentMethods?.nagadNumber) configured.push("NAGAD");
-    if (paymentMethods?.rocketNumber) configured.push("ROCKET");
+  const configuredTrxMethods: Array<"BKASH" | "NAGAD" | "ROCKET"> = [];
+  if (paymentMethods?.bkashNumber) configuredTrxMethods.push("BKASH");
+  if (paymentMethods?.nagadNumber) configuredTrxMethods.push("NAGAD");
+  if (paymentMethods?.rocketNumber) configuredTrxMethods.push("ROCKET");
 
+  const defaultTrxMethod: "BKASH" | "NAGAD" | "ROCKET" = (() => {
     const pm = result?.payment?.paymentMethod;
     if (pm === "BKASH" || pm === "NAGAD" || pm === "ROCKET") {
-      if (configured.length === 0 || configured.includes(pm)) {
-        setTrxMethod(pm);
-        return;
+      if (
+        configuredTrxMethods.length === 0 ||
+        configuredTrxMethods.includes(pm)
+      ) {
+        return pm;
       }
     }
-    if (configured.length > 0 && !configured.includes(trxMethod)) {
-      setTrxMethod(configured[0]);
-    }
-  }, [result, paymentMethods, trxMethod]);
+    return configuredTrxMethods[0] ?? "BKASH";
+  })();
+
+  const trxMethod: "BKASH" | "NAGAD" | "ROCKET" =
+    selectedTrxMethod &&
+    (configuredTrxMethods.length === 0 ||
+      configuredTrxMethods.includes(selectedTrxMethod))
+      ? selectedTrxMethod
+      : defaultTrxMethod;
 
   useEffect(() => {
     let active = true;
@@ -168,6 +175,7 @@ function TrackAdmissionInner() {
     setLoading(true);
     try {
       const data = await fetchTrack(applicationNo, guardianPhone);
+      setSelectedTrxMethod(null);
       setResult(data);
       setVerifiedContact(guardianPhone.trim());
     } catch (err) {
@@ -495,7 +503,7 @@ function TrackAdmissionInner() {
                         <select
                           value={trxMethod}
                           onChange={(e) =>
-                            setTrxMethod(
+                            setSelectedTrxMethod(
                               e.target.value as "BKASH" | "NAGAD" | "ROCKET",
                             )
                           }
