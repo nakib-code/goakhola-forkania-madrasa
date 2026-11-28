@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   FileText,
+  X,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { useLanguage } from "@/providers/language-provider";
+
+const PAGE_SIZE = 4;
 
 type NoticeCategory =
   | "সকল"
@@ -124,20 +127,46 @@ const notices: Notice[] = [
   },
 ];
 
-export function NoticeList() {
+interface NoticeListProps {
+  search?: string;
+  onSearchChange?: (value: string) => void;
+}
+
+export function NoticeList({ search: controlledSearch, onSearchChange }: NoticeListProps = {}) {
   const { t, isBn } = useLanguage();
   const [activeCategory, setActiveCategory] =
     useState<NoticeCategory>("সকল");
+  const [internalSearch, setInternalSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
 
-  const [search, setSearch] = useState("");
+  const search = controlledSearch ?? internalSearch;
+  const setSearch = (val: string) => {
+    if (onSearchChange) {
+      onSearchChange(val);
+    } else {
+      setInternalSearch(val);
+    }
+    setCurrentPage(1);
+  };
+
+  useEffect(() => {
+    if (!selectedNotice) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedNotice(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedNotice]);
 
   const filteredNotices = notices.filter((notice) => {
     const matchesCategory =
       activeCategory === "সকল" ||
       notice.category === activeCategory;
 
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     const matchesSearch =
+      !q ||
       notice.title.toLowerCase().includes(q) ||
       notice.titleEn.toLowerCase().includes(q) ||
       notice.description.toLowerCase().includes(q) ||
@@ -146,27 +175,26 @@ export function NoticeList() {
     return matchesCategory && matchesSearch;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredNotices.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedNotices = filteredNotices.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
+
   return (
     <section className="pb-16 md:pb-20">
       <div className="container-common">
-        {/* Search for mobile / controlled search */}
-        <div className="relative mb-6 md:hidden">
-          <input
-            type="text"
-            placeholder={t("নোটিশ খুঁজুন...", "Search notices...")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary"
-          />
-        </div>
-
         {/* Category Filter */}
         <div className="mb-8 flex gap-2 overflow-x-auto pb-2">
           {categories.map((category) => (
             <button
               key={category.key}
               type="button"
-              onClick={() => setActiveCategory(category.key)}
+              onClick={() => {
+                setActiveCategory(category.key);
+                setCurrentPage(1);
+              }}
               className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-medium transition ${
                 activeCategory === category.key
                   ? "bg-primary text-primary-foreground"
@@ -192,17 +220,32 @@ export function NoticeList() {
               )}
             </p>
           </div>
+          {(search.trim() || activeCategory !== "সকল") && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearch("");
+                setActiveCategory("সকল");
+                setCurrentPage(1);
+              }}
+            >
+              {t("ফিল্টার রিসেট", "Reset Filters")}
+            </Button>
+          )}
         </div>
 
         {/* Notice Cards */}
         <div className="grid gap-5">
-          {filteredNotices.length > 0 ? (
-            filteredNotices.map((notice) => (
+          {paginatedNotices.length > 0 ? (
+            paginatedNotices.map((notice) => (
               <NoticeCard
                 key={notice.id}
                 notice={notice}
                 isBn={isBn}
                 t={t}
+                onViewDetails={() => setSelectedNotice(notice)}
               />
             ))
           ) : (
@@ -223,36 +266,117 @@ export function NoticeList() {
           )}
         </div>
 
-        {/* Pagination */}
-        <div className="mt-10 flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            disabled
-            className="rounded-xl"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
+        {/* Pagination — only shown when items span multiple pages */}
+        {totalPages > 1 && (
+          <div className="mt-10 flex items-center justify-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              aria-label={t("পূর্ববর্তী পাতা", "Previous page")}
+              className="rounded-xl"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
 
-          <Button className="rounded-xl">1</Button>
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+              (pageNum) => (
+                <Button
+                  key={pageNum}
+                  type="button"
+                  variant={pageNum === safePage ? "default" : "outline"}
+                  onClick={() => setCurrentPage(pageNum)}
+                  className="rounded-xl"
+                >
+                  {pageNum}
+                </Button>
+              ),
+            )}
 
-          <Button variant="outline" className="rounded-xl">
-            2
-          </Button>
-
-          <Button variant="outline" className="rounded-xl">
-            3
-          </Button>
-
-          <Button
-            variant="outline"
-            size="icon"
-            className="rounded-xl"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              aria-label={t("পরবর্তী পাতা", "Next page")}
+              className="rounded-xl"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </div>
+
+      {/* Bilingual Notice Detail Modal */}
+      {selectedNotice && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedNotice(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="notice-modal-title"
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border bg-background p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b pb-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                    {isBn
+                      ? selectedNotice.category
+                      : CATEGORY_EN[selectedNotice.category]}
+                  </span>
+                  {selectedNotice.important && (
+                    <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
+                      {t("গুরুত্বপূর্ণ", "Important")}
+                    </span>
+                  )}
+                </div>
+                <h3
+                  id="notice-modal-title"
+                  className="text-xl font-bold leading-snug"
+                >
+                  {isBn ? selectedNotice.title : selectedNotice.titleEn}
+                </h3>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  <span>
+                    {isBn ? selectedNotice.date : selectedNotice.dateEn}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedNotice(null)}
+                aria-label={t("বন্ধ করুন", "Close")}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="py-5 text-sm leading-7 text-muted-foreground">
+              {isBn ? selectedNotice.description : selectedNotice.descriptionEn}
+            </div>
+
+            <div className="flex justify-end border-t pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSelectedNotice(null)}
+                className="rounded-xl"
+              >
+                {t("বন্ধ করুন", "Close")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -261,10 +385,12 @@ function NoticeCard({
   notice,
   isBn,
   t,
+  onViewDetails,
 }: {
   notice: Notice;
   isBn: boolean;
   t: (bn: string, en: string) => string;
+  onViewDetails: () => void;
 }) {
   return (
     <article className="group rounded-2xl border bg-background p-5 transition hover:-translate-y-0.5 hover:shadow-lg md:p-6">
@@ -304,7 +430,9 @@ function NoticeCard({
 
         {/* Action */}
         <Button
+          type="button"
           variant="outline"
+          onClick={onViewDetails}
           className="w-full rounded-xl md:w-auto"
         >
           {t("বিস্তারিত দেখুন", "View Details")}

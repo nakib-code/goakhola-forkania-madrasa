@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useLanguage } from "@/providers/language-provider";
+import { tl, useLanguage } from "@/providers/language-provider";
 
 const ACCOUNT_TYPE_LABELS: Record<string, { bn: string; en: string }> = {
   PERSONAL: { bn: "পার্সোনাল (Send Money)", en: "Personal (Send Money)" },
@@ -114,7 +114,10 @@ export default function ApplyAdmissionPage() {
         if (!res.ok || !json?.data?.connected) {
           setConfigError(
             json?.message ||
-              "অনলাইন ভর্তি সিস্টেম এখনো সংযুক্ত করা হয়নি।",
+              tl(
+                "অনলাইন ভর্তি সিস্টেম এখনো সংযুক্ত করা হয়নি।",
+                "Online admission system is not connected yet.",
+              ),
           );
           return;
         }
@@ -136,7 +139,13 @@ export default function ApplyAdmissionPage() {
         }
       })
       .catch(() => {
-        if (active) setConfigError("ভর্তি তথ্য লোড করা যায়নি।");
+        if (active)
+          setConfigError(
+            tl(
+              "ভর্তি তথ্য লোড করা যায়নি।",
+              "Failed to load admission configuration.",
+            ),
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -251,12 +260,23 @@ export default function ApplyAdmissionPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubmitError(json?.message || "আবেদন জমা দেওয়া যায়নি।");
+        setSubmitError(
+          json?.message ||
+            tl(
+              "আবেদন জমা দেওয়া যায়নি।",
+              "Failed to submit admission application.",
+            ),
+        );
         return;
       }
       setCreated(json.data as CreatedAdmission);
     } catch {
-      setSubmitError("সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।");
+      setSubmitError(
+        tl(
+          "সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।",
+          "Failed to connect to the server.",
+        ),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -269,7 +289,12 @@ export default function ApplyAdmissionPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setSubmitError("আবেদন নম্বর কপি করা যায়নি। অনুগ্রহ করে ম্যানুয়ালি কপি করুন।");
+      setSubmitError(
+        tl(
+          "আবেদন নম্বর কপি করা যায়নি। অনুগ্রহ করে ম্যানুয়ালি কপি করুন।",
+          "Failed to copy application number. Please copy it manually.",
+        ),
+      );
     }
   };
 

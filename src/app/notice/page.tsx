@@ -1,12 +1,5 @@
-import { NoticeHero } from "@/components/Notice/1. NoticeHero";
-import { NoticeList } from "@/components/Notice/NoticeList";
-
+import { NoticePageClient } from "@/components/Notice/NoticePageClient";
 
 export default function NoticePage() {
-  return (
-    <main>
-      <NoticeHero />
-      <NoticeList />
-    </main>
-  );
+  return <NoticePageClient />;
 }

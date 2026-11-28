@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useLanguage } from "@/providers/language-provider";
+import { tl, useLanguage } from "@/providers/language-provider";
 
 interface ConnectionState {
   authenticated: boolean;
@@ -69,7 +69,12 @@ export default function LandingAdminPage() {
       setCopiedEnv(true);
       setTimeout(() => setCopiedEnv(false), 2000);
     } catch {
-      setError("Failed to copy .env snippet to clipboard");
+      setError(
+        tl(
+          ".env স্নিপেট ক্লিপবোর্ডে কপি করা যায়নি",
+          "Failed to copy .env snippet to clipboard",
+        ),
+      );
     }
   };
 
@@ -85,7 +90,9 @@ export default function LandingAdminPage() {
         setSchoolId(String(data.connection.schoolId));
       }
     } catch {
-      setError("Failed to load connection state");
+      setError(
+        tl("কানেকশন তথ্য লোড করা যায়নি", "Failed to load connection state"),
+      );
     } finally {
       setLoading(false);
     }
@@ -105,7 +112,10 @@ export default function LandingAdminPage() {
         }
       })
       .catch(() => {
-        if (active) setError("Failed to load connection state");
+        if (active)
+          setError(
+            tl("কানেকশন তথ্য লোড করা যায়নি", "Failed to load connection state"),
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -132,17 +142,20 @@ export default function LandingAdminPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json?.message || "Invalid email or password");
+        setError(
+          json?.message ||
+            tl("ইমেইল অথবা পাসওয়ার্ড সঠিক নয়", "Invalid email or password"),
+        );
         return;
       }
       setPassword("");
       setRotatedKey("");
       setShowKeyRecovery(false);
-      setSuccess("Signed in successfully");
+      setSuccess(tl("সফলভাবে সাইন ইন হয়েছে", "Signed in successfully"));
       await loadState();
       router.refresh();
     } catch {
-      setError("Failed to sign in");
+      setError(tl("সাইন ইন করা যায়নি", "Failed to sign in"));
     } finally {
       setSubmittingLogin(false);
     }
@@ -165,15 +178,25 @@ export default function LandingAdminPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json?.message || "Connection test failed");
+        setError(
+          json?.message ||
+            tl("সংযোগ যাচাই ব্যর্থ হয়েছে", "Connection test failed"),
+        );
         return;
       }
       setConnectionKey("");
-      setSuccess(json?.message || "Connected successfully!");
+      setSuccess(
+        json?.message || tl("সফলভাবে সংযুক্ত হয়েছে!", "Connected successfully!"),
+      );
       await loadState();
       router.refresh();
     } catch {
-      setError("Failed to test and save connection");
+      setError(
+        tl(
+          "সংযোগ যাচাই ও সংরক্ষণ করা যায়নি",
+          "Failed to test and save connection",
+        ),
+      );
     } finally {
       setSavingConnection(false);
     }

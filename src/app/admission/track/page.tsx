@@ -12,7 +12,7 @@ import Link from "next/link";
 import { type FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useLanguage } from "@/providers/language-provider";
+import { tl, useLanguage } from "@/providers/language-provider";
 
 const ADMISSION_STATUS_LABELS: Record<string, { bn: string; en: string }> = {
   PENDING: { bn: "পর্যালোচনাধীন (অপেক্ষমাণ)", en: "Under Review (Pending)" },
@@ -106,7 +106,10 @@ function TrackAdmissionInner() {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(json?.message || "আবেদন খুঁজে পাওয়া যায়নি");
+      throw new Error(
+        json?.message ||
+          tl("আবেদন খুঁজে পাওয়া যায়নি", "Application not found"),
+      );
     }
     return json.data as TrackResult;
   }, []);
@@ -123,7 +126,11 @@ function TrackAdmissionInner() {
           setVerifiedContact(prefillPhone.trim());
         })
         .catch((err) =>
-          setError(err instanceof Error ? err.message : "ট্র্যাক করা যায়নি"),
+          setError(
+            err instanceof Error
+              ? err.message
+              : tl("ট্র্যাক করা যায়নি", "Failed to track application"),
+          ),
         )
         .finally(() => setLoading(false));
     }
@@ -181,7 +188,11 @@ function TrackAdmissionInner() {
       setResult(data);
       setVerifiedContact(guardianPhone.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ট্র্যাক করা যায়নি");
+      setError(
+        err instanceof Error
+          ? err.message
+          : tl("ট্র্যাক করা যায়নি", "Failed to track application"),
+      );
     } finally {
       setLoading(false);
     }
@@ -211,16 +222,28 @@ function TrackAdmissionInner() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.message || "TrxID জমা দেওয়া যায়নি");
+        setError(
+          json?.message ||
+            tl("TrxID জমা দেওয়া যায়নি", "Failed to submit Transaction ID"),
+        );
         return;
       }
       setTrxId("");
       setSenderPhone("");
-      setTrxMessage("Transaction ID সফলভাবে জমা হয়েছে — যাচাইয়ের অপেক্ষায় আছে।");
+      setTrxMessage(
+        tl(
+          "Transaction ID সফলভাবে জমা হয়েছে — যাচাইয়ের অপেক্ষায় আছে।",
+          "Transaction ID submitted successfully — pending staff verification.",
+        ),
+      );
       const refreshed = await fetchTrack(result.applicationNo, contact);
       setResult(refreshed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "TrxID জমা দেওয়া যায়নি");
+      setError(
+        err instanceof Error
+          ? err.message
+          : tl("TrxID জমা দেওয়া যায়নি", "Failed to submit Transaction ID"),
+      );
     } finally {
       setSubmittingTrx(false);
     }
