@@ -12,26 +12,27 @@ import Link from "next/link";
 import { type FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/providers/language-provider";
 
-const ADMISSION_STATUS_BN: Record<string, string> = {
-  PENDING: "পর্যালোচনাধীন (অপেক্ষমাণ)",
-  APPROVED: "ভর্তি অনুমোদিত",
-  REJECTED: "আবেদন বাতিল",
+const ADMISSION_STATUS_LABELS: Record<string, { bn: string; en: string }> = {
+  PENDING: { bn: "পর্যালোচনাধীন (অপেক্ষমাণ)", en: "Under Review (Pending)" },
+  APPROVED: { bn: "ভর্তি অনুমোদিত", en: "Admission Approved" },
+  REJECTED: { bn: "আবেদন বাতিল", en: "Application Rejected" },
 };
 
-const PAYMENT_STATUS_BN: Record<string, string> = {
-  PENDING: "যাচাইয়ের অপেক্ষায়",
-  PAID: "পরিশোধিত ও যাচাইকৃত",
-  VERIFIED: "যাচাইকৃত",
-  FAILED: "বাতিল — পুনরায় TrxID দিন",
-  REJECTED: "বাতিল — পুনরায় TrxID দিন",
-  CANCELLED: "বাতিল",
+const PAYMENT_STATUS_LABELS: Record<string, { bn: string; en: string }> = {
+  PENDING: { bn: "যাচাইয়ের অপেক্ষায়", en: "Awaiting Verification" },
+  PAID: { bn: "পরিশোধিত ও যাচাইকৃত", en: "Paid & Verified" },
+  VERIFIED: { bn: "যাচাইকৃত", en: "Verified" },
+  FAILED: { bn: "বাতিল — পুনরায় TrxID দিন", en: "Failed — Resubmit TrxID" },
+  REJECTED: { bn: "বাতিল — পুনরায় TrxID দিন", en: "Rejected — Resubmit TrxID" },
+  CANCELLED: { bn: "বাতিল", en: "Cancelled" },
 };
 
-const ACCOUNT_TYPE_BN: Record<string, string> = {
-  PERSONAL: "পার্সোনাল (Send Money)",
-  MERCHANT: "মার্চেন্ট (Payment)",
-  AGENT: "এজেন্ট (Cash Out)",
+const ACCOUNT_TYPE_LABELS: Record<string, { bn: string; en: string }> = {
+  PERSONAL: { bn: "পার্সোনাল (Send Money)", en: "Personal (Send Money)" },
+  MERCHANT: { bn: "মার্চেন্ট (Payment)", en: "Merchant (Payment)" },
+  AGENT: { bn: "এজেন্ট (Cash Out)", en: "Agent (Cash Out)" },
 };
 
 interface TrackResult {
@@ -62,6 +63,7 @@ interface TrackResult {
 }
 
 function TrackAdmissionInner() {
+  const { t, isBn } = useLanguage();
   const searchParams = useSearchParams();
   const initialAppNo = searchParams.get("appNo") ?? "";
   const initialPhone = searchParams.get("phone") ?? "";
@@ -224,6 +226,12 @@ function TrackAdmissionInner() {
     }
   };
 
+  const formatAccountType = (type?: string) => {
+    const key = type ?? "PERSONAL";
+    const entry = ACCOUNT_TYPE_LABELS[key];
+    return entry ? (isBn ? entry.bn : entry.en) : key;
+  };
+
   return (
     <main className="min-h-[75vh] bg-muted/20 px-4 py-12">
       <div className="mx-auto max-w-3xl space-y-6">
@@ -233,14 +241,16 @@ function TrackAdmissionInner() {
             className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary"
           >
             <ArrowLeft className="h-4 w-4" />
-            ভর্তি তথ্য পাতায় ফিরুন
+            {t("ভর্তি তথ্য পাতায় ফিরুন", "Back to Admission Info")}
           </Link>
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-            ভর্তি আবেদন ট্র্যাক করুন
+            {t("ভর্তি আবেদন ট্র্যাক করুন", "Track Admission Application")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            আপনার আবেদন নম্বর এবং অভিভাবকের মোবাইল নম্বর দিয়ে আবেদনের বর্তমান
-            অবস্থা দেখুন ও পেমেন্ট TrxID জমা দিন।
+            {t(
+              "আপনার আবেদন নম্বর এবং অভিভাবকের মোবাইল নম্বর দিয়ে আবেদনের বর্তমান অবস্থা দেখুন ও পেমেন্ট TrxID জমা দিন।",
+              "Enter your application number and guardian phone number to check status and submit your payment TrxID.",
+            )}
           </p>
         </div>
 
@@ -251,7 +261,7 @@ function TrackAdmissionInner() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="track-appNo" className="text-sm font-medium">
-                আবেদন নম্বর *
+                {t("আবেদন নম্বর *", "Application Number *")}
               </label>
               <input
                 id="track-appNo"
@@ -265,7 +275,7 @@ function TrackAdmissionInner() {
 
             <div className="space-y-1.5">
               <label htmlFor="track-phone" className="text-sm font-medium">
-                অভিভাবকের মোবাইল নম্বর *
+                {t("অভিভাবকের মোবাইল নম্বর *", "Guardian Phone Number *")}
               </label>
               <input
                 id="track-phone"
@@ -288,7 +298,9 @@ function TrackAdmissionInner() {
             ) : (
               <Search className="h-4 w-4" />
             )}
-            {loading ? "খোঁজা হচ্ছে..." : "আবেদন খুঁজুন"}
+            {loading
+              ? t("খোঁজা হচ্ছে...", "Searching...")
+              : t("আবেদন খুঁজুন", "Track Application")}
           </Button>
         </form>
 
@@ -309,7 +321,7 @@ function TrackAdmissionInner() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
                 <p className="text-xs uppercase text-muted-foreground">
-                  Application No
+                  {t("আবেদন নম্বর", "Application No")}
                 </p>
                 <p className="font-mono text-lg font-bold">
                   {result.applicationNo}
@@ -331,27 +343,39 @@ function TrackAdmissionInner() {
                 ) : (
                   <Clock3 className="h-3.5 w-3.5" />
                 )}
-                {ADMISSION_STATUS_BN[result.status] ?? result.status}
+                {ADMISSION_STATUS_LABELS[result.status]
+                  ? isBn
+                    ? ADMISSION_STATUS_LABELS[result.status].bn
+                    : ADMISSION_STATUS_LABELS[result.status].en
+                  : result.status}
               </span>
             </div>
 
             <div className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground">শিক্ষার্থী</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("শিক্ষার্থী", "Student")}
+                </p>
                 <p className="font-medium">{result.student.name}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">প্রতিষ্ঠান</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("প্রতিষ্ঠান", "Institution")}
+                </p>
                 <p className="font-medium">{result.school.name}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">শ্রেণি ও শিক্ষাবর্ষ</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("শ্রেণি ও শিক্ষাবর্ষ", "Class & Academic Year")}
+                </p>
                 <p className="font-medium">
                   {result.academic.class?.name ?? "—"} ({result.academic.year})
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">জমার তারিখ</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("জমার তারিখ", "Submitted On")}
+                </p>
                 <p className="font-medium">
                   {new Date(result.createdAt).toLocaleDateString()}
                 </p>
@@ -361,17 +385,24 @@ function TrackAdmissionInner() {
             {result.status === "APPROVED" && result.approvedStudent && (
               <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950">
                 <p className="font-semibold text-emerald-800">
-                  অভিনন্দন! আপনার ভর্তি নিশ্চিত হয়েছে
+                  {t(
+                    "অভিনন্দন! আপনার ভর্তি নিশ্চিত হয়েছে",
+                    "Congratulations! Your admission has been approved",
+                  )}
                 </p>
                 <div className="grid gap-3 pt-1 sm:grid-cols-3">
                   <div>
-                    <p className="text-xs text-emerald-700">Student ID</p>
+                    <p className="text-xs text-emerald-700">
+                      {t("শিক্ষার্থী আইডি", "Student ID")}
+                    </p>
                     <p className="font-mono font-bold">
                       {result.approvedStudent.studentId}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-emerald-700">শ্রেণি ও শাখা</p>
+                    <p className="text-xs text-emerald-700">
+                      {t("শ্রেণি ও শাখা", "Class & Section")}
+                    </p>
                     <p className="font-semibold">
                       {result.approvedStudent.className ?? "—"}
                       {result.approvedStudent.sectionName
@@ -380,9 +411,12 @@ function TrackAdmissionInner() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-emerald-700">রোল নম্বর</p>
+                    <p className="text-xs text-emerald-700">
+                      {t("রোল নম্বর", "Roll Number")}
+                    </p>
                     <p className="font-mono font-bold">
-                      {result.approvedStudent.rollNumber ?? "নির্ধারিত হয়নি"}
+                      {result.approvedStudent.rollNumber ??
+                        t("নির্ধারিত হয়নি", "Not assigned")}
                     </p>
                   </div>
                 </div>
@@ -391,7 +425,8 @@ function TrackAdmissionInner() {
 
             {result.rejectionReason && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                <strong>বাতিলের কারণ:</strong> {result.rejectionReason}
+                <strong>{t("বাতিলের কারণ:", "Rejection Reason:")}</strong>{" "}
+                {result.rejectionReason}
               </div>
             )}
 
@@ -399,7 +434,8 @@ function TrackAdmissionInner() {
               <div className="space-y-4 border-t pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">
-                    পেমেন্ট: ৳{result.payment.amount} ({result.payment.paymentMethod})
+                    {t("পেমেন্ট:", "Payment:")} ৳{result.payment.amount} (
+                    {result.payment.paymentMethod})
                   </p>
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
@@ -412,14 +448,17 @@ function TrackAdmissionInner() {
                           : "border-amber-200 bg-amber-50 text-amber-800"
                     }`}
                   >
-                    {PAYMENT_STATUS_BN[result.payment.status] ??
-                      result.payment.status}
+                    {PAYMENT_STATUS_LABELS[result.payment.status]
+                      ? isBn
+                        ? PAYMENT_STATUS_LABELS[result.payment.status].bn
+                        : PAYMENT_STATUS_LABELS[result.payment.status].en
+                      : result.payment.status}
                   </span>
                 </div>
 
                 {result.payment.transactionId && (
                   <p className="text-xs text-muted-foreground">
-                    জমাকৃত TrxID:{" "}
+                    {t("জমাকৃত TrxID:", "Submitted TrxID:")}{" "}
                     <code className="font-mono font-semibold text-foreground">
                       {result.payment.transactionId}
                     </code>
@@ -428,7 +467,7 @@ function TrackAdmissionInner() {
 
                 {result.payment.remarks && (
                   <p className="text-xs text-muted-foreground">
-                    মন্তব্য: {result.payment.remarks}
+                    {t("মন্তব্য:", "Remarks:")} {result.payment.remarks}
                   </p>
                 )}
 
@@ -440,7 +479,10 @@ function TrackAdmissionInner() {
                       className="space-y-3 rounded-xl border bg-muted/20 p-4"
                     >
                       <p className="text-sm font-semibold">
-                        মোবাইল ব্যাংকিং Transaction ID (TrxID) জমা দিন
+                        {t(
+                          "মোবাইল ব্যাংকিং Transaction ID (TrxID) জমা দিন",
+                          "Submit Mobile Banking Transaction ID (TrxID)",
+                        )}
                       </p>
                       {paymentMethods &&
                         (paymentMethods.bkashNumber ||
@@ -448,17 +490,17 @@ function TrackAdmissionInner() {
                           paymentMethods.rocketNumber) && (
                           <div className="space-y-2 rounded-lg border border-primary/15 bg-primary/5 p-3">
                             <p className="text-xs font-medium text-primary">
-                              নিচের নম্বরে ৳{result.payment.amount} পাঠিয়ে TrxID
-                              জমা দিন:
+                              {t(
+                                `নিচের নম্বরে ৳${result.payment.amount} পাঠিয়ে TrxID জমা দিন:`,
+                                `Send ৳${result.payment.amount} to one of the numbers below and submit your TrxID:`,
+                              )}
                             </p>
                             <div className="grid gap-2 text-xs sm:grid-cols-3">
                               {paymentMethods.bkashNumber && (
                                 <div className="rounded-md bg-background p-2">
                                   <span className="text-muted-foreground">
                                     bKash ·{" "}
-                                    {ACCOUNT_TYPE_BN[
-                                      paymentMethods.bkashType ?? "PERSONAL"
-                                    ] ?? paymentMethods.bkashType}
+                                    {formatAccountType(paymentMethods.bkashType)}
                                   </span>
                                   <p className="font-mono font-semibold">
                                     {paymentMethods.bkashNumber}
@@ -469,9 +511,7 @@ function TrackAdmissionInner() {
                                 <div className="rounded-md bg-background p-2">
                                   <span className="text-muted-foreground">
                                     Nagad ·{" "}
-                                    {ACCOUNT_TYPE_BN[
-                                      paymentMethods.nagadType ?? "PERSONAL"
-                                    ] ?? paymentMethods.nagadType}
+                                    {formatAccountType(paymentMethods.nagadType)}
                                   </span>
                                   <p className="font-mono font-semibold">
                                     {paymentMethods.nagadNumber}
@@ -482,9 +522,7 @@ function TrackAdmissionInner() {
                                 <div className="rounded-md bg-background p-2">
                                   <span className="text-muted-foreground">
                                     Rocket ·{" "}
-                                    {ACCOUNT_TYPE_BN[
-                                      paymentMethods.rocketType ?? "PERSONAL"
-                                    ] ?? paymentMethods.rocketType}
+                                    {formatAccountType(paymentMethods.rocketType)}
                                   </span>
                                   <p className="font-mono font-semibold">
                                     {paymentMethods.rocketNumber}
@@ -542,13 +580,16 @@ function TrackAdmissionInner() {
                           required
                           value={trxId}
                           onChange={(e) => setTrxId(e.target.value)}
-                          placeholder="Transaction ID"
+                          placeholder={t("ট্রানজেকশন আইডি (TrxID)", "Transaction ID")}
                           className="h-10 rounded-lg border bg-background px-3 text-sm"
                         />
                         <input
                           value={senderPhone}
                           onChange={(e) => setSenderPhone(e.target.value)}
-                          placeholder="প্রেরকের নম্বর (ঐচ্ছিক)"
+                          placeholder={t(
+                            "প্রেরকের নম্বর (ঐচ্ছিক)",
+                            "Sender Phone (Optional)",
+                          )}
                           className="h-10 rounded-lg border bg-background px-3 text-sm"
                         />
                       </div>
@@ -557,7 +598,9 @@ function TrackAdmissionInner() {
                         disabled={submittingTrx}
                         className="h-10 rounded-lg"
                       >
-                        {submittingTrx ? "জমা হচ্ছে..." : "TrxID জমা দিন"}
+                        {submittingTrx
+                          ? t("জমা হচ্ছে...", "Submitting...")
+                          : t("TrxID জমা দিন", "Submit TrxID")}
                       </Button>
                     </form>
                   )}

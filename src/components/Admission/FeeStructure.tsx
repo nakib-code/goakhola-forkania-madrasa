@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/providers/language-provider";
 
 interface ClassFeeSummary {
   admission: number;
@@ -21,11 +22,11 @@ interface LiveClassFee {
   feeSummary?: ClassFeeSummary;
 }
 
-const fallbackFees: Array<[string, string]> = [
-  ["ভর্তি ফি", "৳ ৫,০০০"],
-  ["মাসিক বেতন", "৳ ১,৫০০"],
-  ["পরীক্ষার ফি", "৳ ৫০০"],
-  ["অন্যান্য", "৳ ৩০০"],
+const fallbackFees: Array<{ bn: string; en: string; amount: string }> = [
+  { bn: "ভর্তি ফি", en: "Admission Fee", amount: "৳ 5,000" },
+  { bn: "মাসিক বেতন", en: "Monthly Tuition", amount: "৳ 1,500" },
+  { bn: "পরীক্ষার ফি", en: "Exam Fee", amount: "৳ 500" },
+  { bn: "অন্যান্য", en: "Other Fees", amount: "৳ 300" },
 ];
 
 const formatBDT = (value: number | null | undefined) =>
@@ -34,6 +35,7 @@ const formatBDT = (value: number | null | undefined) =>
     : "—";
 
 const FeeStructure = () => {
+  const { t, isBn } = useLanguage();
   const [classes, setClasses] = useState<LiveClassFee[]>([]);
   const [defaultAdmissionFee, setDefaultAdmissionFee] = useState<number | null>(
     null,
@@ -69,18 +71,27 @@ const FeeStructure = () => {
       <div className="mx-auto max-w-5xl px-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-3xl font-bold">শ্রেণিভিত্তিক ফি কাঠামো</h2>
+            <h2 className="text-3xl font-bold">
+              {t("শ্রেণিভিত্তিক ফি কাঠামো", "Class-wise Fee Structure")}
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {hasLiveClasses
-                ? "প্রতিষ্ঠানের সর্বশেষ শ্রেণিভিত্তিক ভর্তি ও মাসিক ফি তালিকা।"
-                : "ভর্তি ও মাসিক ফি সংক্রান্ত সাধারণ তথ্য।"}
+                ? t(
+                    "প্রতিষ্ঠানের সর্বশেষ শ্রেণিভিত্তিক ভর্তি ও মাসিক ফি তালিকা।",
+                    "Latest class-wise admission and monthly tuition fee schedule.",
+                  )
+                : t(
+                    "ভর্তি ও মাসিক ফি সংক্রান্ত সাধারণ তথ্য।",
+                    "General admission and monthly fee overview.",
+                  )}
             </p>
           </div>
           {hasLiveClasses &&
             defaultAdmissionFee !== null &&
             defaultAdmissionFee > 0 && (
               <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs font-medium">
-                সাধারণ ভর্তি ফি: {formatBDT(defaultAdmissionFee)}
+                {t("সাধারণ ভর্তি ফি:", "Default Admission Fee:")}{" "}
+                {formatBDT(defaultAdmissionFee)}
               </span>
             )}
         </div>
@@ -90,11 +101,19 @@ const FeeStructure = () => {
             <table className="w-full min-w-[600px] text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">শ্রেণি / জামাত</th>
-                  <th className="px-4 py-3 text-right">ভর্তি ফি</th>
-                  <th className="px-4 py-3 text-right">মাসিক বেতন</th>
-                  <th className="px-4 py-3 text-right">পরীক্ষার ফি</th>
-                  <th className="px-4 py-3 text-right">সেশন ফি</th>
+                  <th className="px-4 py-3">{t("শ্রেণি / জামাত", "Class / Grade")}</th>
+                  <th className="px-4 py-3 text-right">
+                    {t("ভর্তি ফি", "Admission Fee")}
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    {t("মাসিক বেতন", "Monthly Fee")}
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    {t("পরীক্ষার ফি", "Exam Fee")}
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    {t("সেশন ফি", "Session Fee")}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -132,13 +151,13 @@ const FeeStructure = () => {
           </div>
         ) : (
           <div className="mt-8 overflow-hidden rounded-xl border">
-            {fallbackFees.map(([name, amount]) => (
+            {fallbackFees.map((fee) => (
               <div
-                key={name}
+                key={fee.en}
                 className="flex justify-between border-b p-5 last:border-0"
               >
-                <span>{name}</span>
-                <span className="font-semibold">{amount}</span>
+                <span>{isBn ? fee.bn : fee.en}</span>
+                <span className="font-semibold">{fee.amount}</span>
               </div>
             ))}
           </div>

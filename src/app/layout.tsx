@@ -5,6 +5,7 @@ import "./globals.css";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/navbar";
 import { getSchoolBranding } from "@/lib/school-branding";
+import { LanguageProvider } from "@/providers/language-provider";
 
 export const dynamic = "force-dynamic";
 
@@ -45,12 +46,15 @@ export default async function RootLayout({
   return (
     <html
       lang="bn"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${notoSansBengali.variable} h-full antialiased`}
     >
       <body>
-        <Navbar branding={branding} />
-        {children}
-        <Footer branding={branding} />
+        <LanguageProvider>
+          <Navbar branding={branding} />
+          {children}
+          <Footer branding={branding} />
+        </LanguageProvider>
       </body>
     </html>
   );

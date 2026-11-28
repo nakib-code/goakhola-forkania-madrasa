@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/providers/language-provider";
 
 interface ConnectionState {
   authenticated: boolean;
@@ -36,6 +37,7 @@ interface ConnectionState {
 
 export default function LandingAdminPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [state, setState] = useState<ConnectionState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -189,7 +191,7 @@ export default function LandingAdminPage() {
       <main className="flex min-h-[60vh] items-center justify-center px-4 py-16">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          Loading connection dashboard...
+          {t("কানেকশন ড্যাশবোর্ড লোড হচ্ছে...", "Loading connection dashboard...")}
         </div>
       </main>
     );
@@ -201,10 +203,10 @@ export default function LandingAdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Website Connection Portal
+              {t("ওয়েবসাইট কানেকশন পোর্টাল", "Website Connection Portal")}
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">
-              School Management Connection
+              {t("স্কুল ম্যানেজমেন্ট সংযোগ", "School Management Connection")}
             </h1>
           </div>
           {state?.authenticated && (
@@ -215,7 +217,7 @@ export default function LandingAdminPage() {
               className="gap-2"
             >
               <LogOut className="h-4 w-4" />
-              Sign Out
+              {t("সাইন আউট", "Sign Out")}
             </Button>
           )}
         </div>
@@ -243,17 +245,21 @@ export default function LandingAdminPage() {
             <div className="flex items-center gap-2.5 border-b pb-4">
               <ShieldCheck className="h-5 w-5 text-primary" />
               <div>
-                <h2 className="font-semibold">Landing Website Admin Login</h2>
+                <h2 className="font-semibold">
+                  {t("ল্যান্ডিং ওয়েবসাইট অ্যাডমিন লগইন", "Landing Website Admin Login")}
+                </h2>
                 <p className="text-xs text-muted-foreground">
-                  Sign in with the Landing Admin Email &amp; Password configured
-                  in your School Management Settings.
+                  {t(
+                    "আপনার স্কুল ম্যানেজমেন্ট সেটিংসে নির্ধারিত ল্যান্ডিং অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।",
+                    "Sign in with the Landing Admin Email & Password configured in your School Management Settings.",
+                  )}
                 </p>
               </div>
             </div>
 
             <div className="space-y-2">
               <label htmlFor="admin-email" className="text-sm font-medium">
-                Admin Email
+                {t("অ্যাডমিন ইমেইল", "Admin Email")}
               </label>
               <input
                 id="admin-email"
@@ -268,7 +274,7 @@ export default function LandingAdminPage() {
 
             <div className="space-y-2">
               <label htmlFor="admin-password" className="text-sm font-medium">
-                Admin Password
+                {t("অ্যাডমিন পাসওয়ার্ড", "Admin Password")}
               </label>
               <input
                 id="admin-password"
@@ -276,7 +282,10 @@ export default function LandingAdminPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your landing admin password"
+                placeholder={t(
+                  "আপনার ল্যান্ডিং অ্যাডমিন পাসওয়ার্ড লিখুন",
+                  "Enter your landing admin password",
+                )}
                 className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -288,8 +297,11 @@ export default function LandingAdminPage() {
                 className="text-xs font-medium text-primary hover:underline"
               >
                 {showKeyRecovery
-                  ? "Hide rotated connection key field"
-                  : "Connection key rotated in Management Dashboard? Update it here"}
+                  ? t("রোটেট করা কানেকশন কী লুকান", "Hide rotated connection key field")
+                  : t(
+                      "ম্যানেজমেন্ট ড্যাশবোর্ডে কানেকশন কী পরিবর্তন করেছেন? এখানে আপডেট করুন",
+                      "Connection key rotated in Management Dashboard? Update it here",
+                    )}
               </button>
 
               {showKeyRecovery && (
@@ -298,7 +310,7 @@ export default function LandingAdminPage() {
                     htmlFor="rotated-connection-key"
                     className="text-xs font-medium"
                   >
-                    New Website Connection Key
+                    {t("নতুন ওয়েবসাইট কানেকশন কী", "New Website Connection Key")}
                   </label>
                   <input
                     id="rotated-connection-key"
@@ -309,9 +321,10 @@ export default function LandingAdminPage() {
                     className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Paste the newly rotated key from School Settings → External
-                    Website. It will be saved automatically once your email &amp;
-                    password are verified.
+                    {t(
+                      "School Settings → External Website থেকে নতুন কী পেস্ট করুন। আপনার ইমেইল ও পাসওয়ার্ড যাচাই হলে এটি স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।",
+                      "Paste the newly rotated key from School Settings → External Website. It will be saved automatically once your email & password are verified.",
+                    )}
                   </p>
                 </div>
               )}
@@ -327,7 +340,9 @@ export default function LandingAdminPage() {
               ) : (
                 <KeyRound className="h-4 w-4" />
               )}
-              {submittingLogin ? "Verifying..." : "Sign In"}
+              {submittingLogin
+                ? t("যাচাই হচ্ছে...", "Verifying...")
+                : t("সাইন ইন করুন", "Sign In")}
             </Button>
           </form>
         ) : (
@@ -340,11 +355,11 @@ export default function LandingAdminPage() {
                     <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                     <div>
                       <p className="text-sm font-semibold text-emerald-950">
-                        Connected to {state.live.school.name} (
+                        {t("সংযুক্ত:", "Connected to")} {state.live.school.name} (
                         {state.live.school.code})
                       </p>
                       <p className="text-xs text-emerald-800">
-                        Signed in as {state.email}
+                        {t("লগইন ইমেইল:", "Signed in as")} {state.email}
                       </p>
                     </div>
                   </div>
@@ -353,13 +368,13 @@ export default function LandingAdminPage() {
                       href="/admission/apply"
                       className="rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"
                     >
-                      Open Admission Form
+                      {t("ভর্তি ফর্ম খুলুন", "Open Admission Form")}
                     </Link>
                     <Link
                       href="/admission/track"
                       className="rounded-lg border bg-background px-3.5 py-2 text-xs font-semibold"
                     >
-                      Track Page
+                      {t("ট্র্যাক পেজ", "Track Page")}
                     </Link>
                   </div>
                 </div>
@@ -367,15 +382,17 @@ export default function LandingAdminPage() {
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-xl bg-background/90 p-3.5">
                     <p className="text-[11px] uppercase text-muted-foreground">
-                      Online Admission
+                      {t("অনলাইন ভর্তি", "Online Admission")}
                     </p>
                     <p className="mt-1 text-sm font-semibold">
-                      {state.live.hasOnlineAdmission ? "Enabled" : "Disabled"}
+                      {state.live.hasOnlineAdmission
+                        ? t("চালু আছে", "Enabled")
+                        : t("বন্ধ আছে", "Disabled")}
                     </p>
                   </div>
                   <div className="rounded-xl bg-background/90 p-3.5">
                     <p className="text-[11px] uppercase text-muted-foreground">
-                      Admission Fee
+                      {t("ভর্তি ফি", "Admission Fee")}
                     </p>
                     <p className="mt-1 text-sm font-semibold">
                       ৳{state.live.admissionFee.toLocaleString()}
@@ -383,10 +400,13 @@ export default function LandingAdminPage() {
                   </div>
                   <div className="rounded-xl bg-background/90 p-3.5">
                     <p className="text-[11px] uppercase text-muted-foreground">
-                      Active Classes
+                      {t("সক্রিয় শ্রেণি", "Active Classes")}
                     </p>
                     <p className="mt-1 text-sm font-semibold">
-                      {state.live.activeClassesCount} classes synced
+                      {t(
+                        `${state.live.activeClassesCount}টি শ্রেণি সিংক হয়েছে`,
+                        `${state.live.activeClassesCount} classes synced`,
+                      )}
                     </p>
                   </div>
                 </div>
@@ -402,19 +422,21 @@ export default function LandingAdminPage() {
                 <div>
                   <h2 className="font-semibold">
                     {state?.paired
-                      ? "Update Backend Connection"
-                      : "Initial Website Pairing"}
+                      ? t("ব্যাকএন্ড সংযোগ হালনাগাদ করুন", "Update Backend Connection")
+                      : t("প্রাথমিক ওয়েবসাইট সংযোগ", "Initial Website Pairing")}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Paste the Backend API URL, School ID, and Website Connection
-                    Key from Management Dashboard → Settings → External Website.
+                    {t(
+                      "Management Dashboard → Settings → External Website থেকে Backend API URL, School ID এবং Website Connection Key পেস্ট করুন।",
+                      "Paste the Backend API URL, School ID, and Website Connection Key from Management Dashboard → Settings → External Website.",
+                    )}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <label htmlFor="apiBaseUrl" className="text-sm font-medium">
-                  Backend API URL
+                  {t("ব্যাকএন্ড API URL", "Backend API URL")}
                 </label>
                 <input
                   id="apiBaseUrl"
@@ -430,7 +452,7 @@ export default function LandingAdminPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label htmlFor="schoolId" className="text-sm font-medium">
-                    School ID
+                    {t("প্রতিষ্ঠান আইডি (School ID)", "School ID")}
                   </label>
                   <input
                     id="schoolId"
@@ -439,7 +461,7 @@ export default function LandingAdminPage() {
                     required
                     value={schoolId}
                     onChange={(e) => setSchoolId(e.target.value)}
-                    placeholder="e.g. 1"
+                    placeholder={t("যেমন: 1", "e.g. 1")}
                     className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
@@ -449,7 +471,7 @@ export default function LandingAdminPage() {
                     htmlFor="connectionKey"
                     className="text-sm font-medium"
                   >
-                    Website Connection Key
+                    {t("ওয়েবসাইট কানেকশন কী", "Website Connection Key")}
                   </label>
                   <input
                     id="connectionKey"
@@ -459,7 +481,10 @@ export default function LandingAdminPage() {
                     onChange={(e) => setConnectionKey(e.target.value)}
                     placeholder={
                       state?.connection?.keyPreview
-                        ? `Saved (${state.connection.keyPreview}) — leave blank to keep`
+                        ? t(
+                            `সংরক্ষিত (${state.connection.keyPreview}) — অপরিবর্তিত রাখতে খালি রাখুন`,
+                            `Saved (${state.connection.keyPreview}) — leave blank to keep`,
+                          )
                         : "mos_live_..."
                     }
                     className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
@@ -478,8 +503,8 @@ export default function LandingAdminPage() {
                   <RefreshCw className="h-4 w-4" />
                 )}
                 {savingConnection
-                  ? "Testing & Saving..."
-                  : "Test & Save Connection"}
+                  ? t("যাচাই ও সংরক্ষণ হচ্ছে...", "Testing & Saving...")
+                  : t("সংযোগ যাচাই ও সংরক্ষণ করুন", "Test & Save Connection")}
               </Button>
             </form>
 
@@ -488,11 +513,16 @@ export default function LandingAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold">
-                      Serverless / Vercel Environment Variables
+                      {t(
+                        "সার্ভারলেস / Vercel এনভায়রনমেন্ট ভেরিয়েবল",
+                        "Serverless / Vercel Environment Variables",
+                      )}
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Add these variables in Vercel Project Settings so your
-                      connection persists across cold starts and redeployments.
+                      {t(
+                        "কোল্ড স্টার্ট বা রিডিপ্লয়মেন্টের পরেও সংযোগ অটুট রাখতে নিচের ভেরিয়েবলগুলো Vercel Project Settings-এ যুক্ত করুন।",
+                        "Add these variables in Vercel Project Settings so your connection persists across cold starts and redeployments.",
+                      )}
                     </p>
                   </div>
                   <Button
@@ -503,7 +533,9 @@ export default function LandingAdminPage() {
                     className="gap-1.5"
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    {copiedEnv ? "Copied .env!" : "Copy .env Snippet"}
+                    {copiedEnv
+                      ? t(".env কপি হয়েছে!", "Copied .env!")
+                      : t(".env কপি করুন", "Copy .env Snippet")}
                   </Button>
                 </div>
                 <pre className="overflow-x-auto rounded-xl bg-muted/40 p-3 font-mono text-xs text-foreground">

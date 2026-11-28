@@ -1,6 +1,11 @@
+"use client";
+
 import { Bell, Search } from "lucide-react";
+import { useLanguage } from "@/providers/language-provider";
 
 export function NoticeHero() {
+  const { t } = useLanguage();
+
   return (
     <section className="container-common py-10 md:py-16">
       <div className="mx-auto max-w-3xl text-center">
@@ -10,17 +15,19 @@ export function NoticeHero() {
 
         <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
           <span className="h-2 w-2 rounded-full bg-primary" />
-          গুরুত্বপূর্ণ ঘোষণা
+          {t("গুরুত্বপূর্ণ ঘোষণা", "Important Announcements")}
         </div>
 
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
-          সকল
-          <span className="text-primary"> নোটিশ</span>
+          {t("সকল", "All")}
+          <span className="text-primary">{t(" নোটিশ", " Notices")}</span>
         </h1>
 
         <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
-          মাদ্রাসার ভর্তি, পরীক্ষা, ছুটি, ফলাফল এবং অন্যান্য
-          গুরুত্বপূর্ণ ঘোষণা এখানে পাওয়া যাবে।
+          {t(
+            "মাদ্রাসার ভর্তি, পরীক্ষা, ছুটি, ফলাফল এবং অন্যান্য গুরুত্বপূর্ণ ঘোষণা এখানে পাওয়া যাবে।",
+            "Find all admission, exam, holiday, result, and general notices from the institution here.",
+          )}
         </p>
 
         {/* Search */}
@@ -29,7 +36,7 @@ export function NoticeHero() {
 
           <input
             type="text"
-            placeholder="নোটিশ খুঁজুন..."
+            placeholder={t("নোটিশ খুঁজুন...", "Search notices...")}
             className="h-14 w-full rounded-2xl border bg-background pl-12 pr-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>

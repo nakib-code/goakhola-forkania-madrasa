@@ -13,11 +13,12 @@ import {
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/providers/language-provider";
 
-const ACCOUNT_TYPE_BN: Record<string, string> = {
-  PERSONAL: "পার্সোনাল (Send Money)",
-  MERCHANT: "মার্চেন্ট (Payment)",
-  AGENT: "এজেন্ট (Cash Out)",
+const ACCOUNT_TYPE_LABELS: Record<string, { bn: string; en: string }> = {
+  PERSONAL: { bn: "পার্সোনাল (Send Money)", en: "Personal (Send Money)" },
+  MERCHANT: { bn: "মার্চেন্ট (Payment)", en: "Merchant (Payment)" },
+  AGENT: { bn: "এজেন্ট (Cash Out)", en: "Agent (Cash Out)" },
 };
 
 interface ClassOption {
@@ -72,6 +73,7 @@ interface CreatedAdmission {
 }
 
 export default function ApplyAdmissionPage() {
+  const { t, isBn } = useLanguage();
   const [config, setConfig] = useState<AdmissionConfigData | null>(null);
   const [sections, setSections] = useState<SectionOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -176,25 +178,40 @@ export default function ApplyAdmissionPage() {
   const effectiveAdmissionFee =
     selectedClass?.resolvedAdmissionFee ?? config?.admissionFee ?? 0;
 
+  const formatAccountType = (type?: string) => {
+    const key = type ?? "PERSONAL";
+    const entry = ACCOUNT_TYPE_LABELS[key];
+    return entry ? (isBn ? entry.bn : entry.en) : key;
+  };
+
   const configuredMfsOptions: Array<{ value: string; label: string }> = [];
   if (config?.paymentMethods.bkashNumber) {
-    configuredMfsOptions.push({ value: "BKASH", label: "bKash (বিকাশ)" });
+    configuredMfsOptions.push({
+      value: "BKASH",
+      label: t("বিকাশ (bKash)", "bKash"),
+    });
   }
   if (config?.paymentMethods.nagadNumber) {
-    configuredMfsOptions.push({ value: "NAGAD", label: "Nagad (নগদ)" });
+    configuredMfsOptions.push({
+      value: "NAGAD",
+      label: t("নগদ (Nagad)", "Nagad"),
+    });
   }
   if (config?.paymentMethods.rocketNumber) {
-    configuredMfsOptions.push({ value: "ROCKET", label: "Rocket (রকেট)" });
+    configuredMfsOptions.push({
+      value: "ROCKET",
+      label: t("রকেট (Rocket)", "Rocket"),
+    });
   }
   const paymentMethodOptions = [
     ...(configuredMfsOptions.length > 0
       ? configuredMfsOptions
       : [
-          { value: "BKASH", label: "bKash (বিকাশ)" },
-          { value: "NAGAD", label: "Nagad (নগদ)" },
-          { value: "ROCKET", label: "Rocket (রকেট)" },
+          { value: "BKASH", label: t("বিকাশ (bKash)", "bKash") },
+          { value: "NAGAD", label: t("নগদ (Nagad)", "Nagad") },
+          { value: "ROCKET", label: t("রকেট (Rocket)", "Rocket") },
         ]),
-    { value: "CASH", label: "অফিসে নগদ (Cash)" },
+    { value: "CASH", label: t("অফিসে নগদ (Cash)", "Cash at Office") },
   ];
 
   const handleSubmit = async (e: FormEvent) => {
@@ -273,10 +290,10 @@ export default function ApplyAdmissionPage() {
               className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary"
             >
               <ArrowLeft className="h-4 w-4" />
-              ভর্তি তথ্য পাতায় ফিরুন
+              {t("ভর্তি তথ্য পাতায় ফিরুন", "Back to Admission Info")}
             </Link>
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-              অনলাইন ভর্তি আবেদন ফর্ম
+              {t("অনলাইন ভর্তি আবেদন ফর্ম", "Online Admission Application Form")}
             </h1>
             {config?.school && (
               <p className="mt-1 text-sm text-muted-foreground">
@@ -290,14 +307,14 @@ export default function ApplyAdmissionPage() {
             className="inline-flex h-10 items-center gap-2 rounded-xl border bg-background px-4 text-sm font-medium hover:bg-muted"
           >
             <Search className="h-4 w-4 text-primary" />
-            আবেদন ট্র্যাক করুন
+            {t("আবেদন ট্র্যাক করুন", "Track Application")}
           </Link>
         </div>
 
         {loading ? (
           <div className="flex min-h-56 items-center justify-center gap-2 rounded-2xl border bg-background p-8 text-sm text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            ভর্তি ফর্ম লোড হচ্ছে...
+            {t("ভর্তি ফর্ম লোড হচ্ছে...", "Loading admission form...")}
           </div>
         ) : configError || !config ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
@@ -305,15 +322,23 @@ export default function ApplyAdmissionPage() {
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="space-y-2">
                 <p className="font-semibold">
-                  অনলাইন ভর্তি এখনো সক্রিয় হয়নি
+                  {t(
+                    "অনলাইন ভর্তি এখনো সক্রিয় হয়নি",
+                    "Online Admission Is Not Active Yet",
+                  )}
                 </p>
                 <p className="text-sm opacity-90">
                   {configError ||
-                    "অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা মাদরাসা অফিসে যোগাযোগ করুন।"}
+                    t(
+                      "অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা মাদরাসা অফিসে যোগাযোগ করুন।",
+                      "Please try again later or contact the school office directly.",
+                    )}
                 </p>
                 <p className="text-xs opacity-80">
-                  ভর্তি সংক্রান্ত জরুরি প্রয়োজনে সরাসরি মাদরাসা অফিসে যোগাযোগ
-                  করুন।
+                  {t(
+                    "ভর্তি সংক্রান্ত জরুরি প্রয়োজনে সরাসরি মাদরাসা অফিসে যোগাযোগ করুন।",
+                    "For urgent admission inquiries, please contact the institution office.",
+                  )}
                 </p>
               </div>
             </div>
@@ -321,10 +346,16 @@ export default function ApplyAdmissionPage() {
         ) : !config.hasOnlineAdmission ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
             <p className="font-semibold">
-              বর্তমানে অনলাইন ভর্তি আবেদন বন্ধ আছে।
+              {t(
+                "বর্তমানে অনলাইন ভর্তি আবেদন বন্ধ আছে।",
+                "Online admission applications are currently closed.",
+              )}
             </p>
             <p className="mt-1 text-sm">
-              বিস্তারিত জানতে মাদরাসা অফিসে যোগাযোগ করুন।
+              {t(
+                "বিস্তারিত জানতে মাদরাসা অফিসে যোগাযোগ করুন।",
+                "Please contact the institution office for details.",
+              )}
             </p>
           </div>
         ) : config.classes.length === 0 ? (
@@ -333,11 +364,16 @@ export default function ApplyAdmissionPage() {
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="space-y-1.5">
                 <p className="font-semibold">
-                  ভর্তির জন্য এখনো কোনো সক্রিয় শ্রেণি (Class) যুক্ত করা হয়নি।
+                  {t(
+                    "ভর্তির জন্য এখনো কোনো সক্রিয় শ্রেণি (Class) যুক্ত করা হয়নি।",
+                    "No active classes have been configured for admission yet.",
+                  )}
                 </p>
                 <p className="text-sm opacity-90">
-                  স্কুল ম্যানেজমেন্ট ড্যাশবোর্ড থেকে অন্তত একটি সক্রিয় শ্রেণি
-                  তৈরি করলে ভর্তি ফর্মটি স্বয়ংক্রিয়ভাবে চালু হয়ে যাবে।
+                  {t(
+                    "স্কুল ম্যানেজমেন্ট ড্যাশবোর্ড থেকে অন্তত একটি সক্রিয় শ্রেণি তৈরি করলে ভর্তি ফর্মটি স্বয়ংক্রিয়ভাবে চালু হয়ে যাবে।",
+                    "Once at least one active class is created in the School Management Dashboard, the admission form will become available automatically.",
+                  )}
                 </p>
               </div>
             </div>
@@ -348,11 +384,16 @@ export default function ApplyAdmissionPage() {
               <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" />
               <div>
                 <h2 className="text-xl font-bold">
-                  ভর্তি আবেদন সফলভাবে জমা হয়েছে!
+                  {t(
+                    "ভর্তি আবেদন সফলভাবে জমা হয়েছে!",
+                    "Admission Application Submitted Successfully!",
+                  )}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  নিচের আবেদন নম্বরটি সংরক্ষণ করুন। এটি দিয়ে আপনার আবেদনের
-                  অবস্থা ও পেমেন্ট যাচাই করতে পারবেন।
+                  {t(
+                    "নিচের আবেদন নম্বরটি সংরক্ষণ করুন। এটি দিয়ে আপনার আবেদনের অবস্থা ও পেমেন্ট যাচাই করতে পারবেন।",
+                    "Save the application number below. You can use it to track your application status and verify payment.",
+                  )}
                 </p>
               </div>
             </div>
@@ -360,7 +401,7 @@ export default function ApplyAdmissionPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
               <div>
                 <p className="text-xs uppercase text-muted-foreground">
-                  Application Number
+                  {t("আবেদন নম্বর", "Application Number")}
                 </p>
                 <p className="mt-0.5 font-mono text-lg font-bold text-primary">
                   {created.applicationNo}
@@ -377,7 +418,9 @@ export default function ApplyAdmissionPage() {
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}
-                {copied ? "কপি হয়েছে" : "নম্বর কপি করুন"}
+                {copied
+                  ? t("কপি হয়েছে", "Copied")
+                  : t("নম্বর কপি করুন", "Copy Number")}
               </Button>
             </div>
 
@@ -386,16 +429,16 @@ export default function ApplyAdmissionPage() {
               created.payment.paymentMethod !== "CASH" && (
                 <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-5">
                   <h3 className="font-semibold text-primary">
-                    ভর্তি ফি পেমেন্ট নির্দেশনা (৳{created.payment.amount})
+                    {t(
+                      `ভর্তি ফি পেমেন্ট নির্দেশনা (৳${created.payment.amount})`,
+                      `Admission Fee Payment Instructions (৳${created.payment.amount})`,
+                    )}
                   </h3>
                   <div className="grid gap-2 text-sm sm:grid-cols-3">
                     {config.paymentMethods.bkashNumber && (
                       <div className="rounded-lg bg-background p-3">
                         <span className="text-xs text-muted-foreground">
-                          bKash ·{" "}
-                          {ACCOUNT_TYPE_BN[
-                            config.paymentMethods.bkashType ?? "PERSONAL"
-                          ] ?? config.paymentMethods.bkashType}
+                          bKash · {formatAccountType(config.paymentMethods.bkashType)}
                         </span>
                         <p className="font-mono font-semibold">
                           {config.paymentMethods.bkashNumber}
@@ -405,10 +448,7 @@ export default function ApplyAdmissionPage() {
                     {config.paymentMethods.nagadNumber && (
                       <div className="rounded-lg bg-background p-3">
                         <span className="text-xs text-muted-foreground">
-                          Nagad ·{" "}
-                          {ACCOUNT_TYPE_BN[
-                            config.paymentMethods.nagadType ?? "PERSONAL"
-                          ] ?? config.paymentMethods.nagadType}
+                          Nagad · {formatAccountType(config.paymentMethods.nagadType)}
                         </span>
                         <p className="font-mono font-semibold">
                           {config.paymentMethods.nagadNumber}
@@ -418,10 +458,7 @@ export default function ApplyAdmissionPage() {
                     {config.paymentMethods.rocketNumber && (
                       <div className="rounded-lg bg-background p-3">
                         <span className="text-xs text-muted-foreground">
-                          Rocket ·{" "}
-                          {ACCOUNT_TYPE_BN[
-                            config.paymentMethods.rocketType ?? "PERSONAL"
-                          ] ?? config.paymentMethods.rocketType}
+                          Rocket · {formatAccountType(config.paymentMethods.rocketType)}
                         </span>
                         <p className="font-mono font-semibold">
                           {config.paymentMethods.rocketNumber}
@@ -435,8 +472,10 @@ export default function ApplyAdmissionPage() {
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    টাকা পাঠানোর পর নিচের বাটনে গিয়ে আপনার Transaction ID
-                    (TrxID) জমা দিন।
+                    {t(
+                      "টাকা পাঠানোর পর নিচের বাটনে গিয়ে আপনার Transaction ID (TrxID) জমা দিন।",
+                      "After sending the fee, click the button below to submit your Transaction ID (TrxID).",
+                    )}
                   </p>
                 </div>
               )}
@@ -447,7 +486,7 @@ export default function ApplyAdmissionPage() {
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground"
               >
                 <Search className="h-4 w-4" />
-                আবেদন ট্র্যাক ও TrxID জমা দিন
+                {t("আবেদন ট্র্যাক ও TrxID জমা দিন", "Track Application & Submit TrxID")}
               </Link>
               <Button
                 type="button"
@@ -455,7 +494,7 @@ export default function ApplyAdmissionPage() {
                 onClick={handleResetForNewApplication}
                 className="h-11 rounded-xl"
               >
-                নতুন আবেদন করুন
+                {t("নতুন আবেদন করুন", "Submit Another Application")}
               </Button>
             </div>
           </div>
@@ -473,7 +512,7 @@ export default function ApplyAdmissionPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor="studentName" className="text-sm font-medium">
-                  শিক্ষার্থীর নাম (ইংরেজি) *
+                  {t("শিক্ষার্থীর নাম (ইংরেজি) *", "Student Full Name (English) *")}
                 </label>
                 <input
                   id="studentName"
@@ -489,7 +528,10 @@ export default function ApplyAdmissionPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="nameBangla" className="text-sm font-medium">
-                  শিক্ষার্থীর নাম (বাংলা — ঐচ্ছিক)
+                  {t(
+                    "শিক্ষার্থীর নাম (বাংলা — ঐচ্ছিক)",
+                    "Student Name (Bangla — Optional)",
+                  )}
                 </label>
                 <input
                   id="nameBangla"
@@ -504,7 +546,7 @@ export default function ApplyAdmissionPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="dateOfBirth" className="text-sm font-medium">
-                  জন্ম তারিখ *
+                  {t("জন্ম তারিখ *", "Date of Birth *")}
                 </label>
                 <input
                   id="dateOfBirth"
@@ -520,7 +562,7 @@ export default function ApplyAdmissionPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="gender" className="text-sm font-medium">
-                  লিঙ্গ *
+                  {t("লিঙ্গ *", "Gender *")}
                 </label>
                 <select
                   id="gender"
@@ -530,15 +572,15 @@ export default function ApplyAdmissionPage() {
                   }
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
-                  <option value="MALE">ছাত্র (Male)</option>
-                  <option value="FEMALE">ছাত্রী (Female)</option>
-                  <option value="OTHER">অন্যান্য</option>
+                  <option value="MALE">{t("ছাত্র (পুরুষ)", "Male")}</option>
+                  <option value="FEMALE">{t("ছাত্রী (মহিলা)", "Female")}</option>
+                  <option value="OTHER">{t("অন্যান্য", "Other")}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="classId" className="text-sm font-medium">
-                  শ্রেণি / জামাত *
+                  {t("শ্রেণি / জামাত *", "Class / Grade *")}
                 </label>
                 <select
                   id="classId"
@@ -555,7 +597,9 @@ export default function ApplyAdmissionPage() {
                   }}
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
-                  <option value="">শ্রেণি নির্বাচন করুন</option>
+                  <option value="">
+                    {t("শ্রেণি নির্বাচন করুন", "Select class...")}
+                  </option>
                   {config.classes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.code})
@@ -566,7 +610,7 @@ export default function ApplyAdmissionPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="sectionId" className="text-sm font-medium">
-                  শাখা (ঐচ্ছিক)
+                  {t("শাখা (ঐচ্ছিক)", "Section (Optional)")}
                 </label>
                 <select
                   id="sectionId"
@@ -576,7 +620,9 @@ export default function ApplyAdmissionPage() {
                   }
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
-                  <option value="">শাখা নির্বাচন করুন</option>
+                  <option value="">
+                    {t("শাখা নির্বাচন করুন", "Select section...")}
+                  </option>
                   {(form.classId ? sections : []).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -590,7 +636,7 @@ export default function ApplyAdmissionPage() {
                   htmlFor="residentialType"
                   className="text-sm font-medium"
                 >
-                  আবাসিক ধরন *
+                  {t("আবাসিক ধরন *", "Residential Type *")}
                 </label>
                 <select
                   id="residentialType"
@@ -600,15 +646,19 @@ export default function ApplyAdmissionPage() {
                   }
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
-                  <option value="NON_RESIDENTIAL">অনাবাসিক</option>
-                  <option value="RESIDENTIAL">আবাসিক</option>
-                  <option value="DAY_CARE">ডে-কেয়ার</option>
+                  <option value="NON_RESIDENTIAL">
+                    {t("অনাবাসিক", "Non-Residential (Day)")}
+                  </option>
+                  <option value="RESIDENTIAL">
+                    {t("আবাসিক", "Residential (Hostel)")}
+                  </option>
+                  <option value="DAY_CARE">{t("ডে-কেয়ার", "Day-Care")}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="quranWing" className="text-sm font-medium">
-                  কুরআন বিভাগ (ঐচ্ছিক)
+                  {t("কুরআন বিভাগ (ঐচ্ছিক)", "Quran / Hefz Wing (Optional)")}
                 </label>
                 <select
                   id="quranWing"
@@ -618,12 +668,12 @@ export default function ApplyAdmissionPage() {
                   }
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm"
                 >
-                  <option value="">প্রযোজ্য নয়</option>
-                  <option value="NOORANI">নূরানী</option>
-                  <option value="QAIDA">কায়দা</option>
-                  <option value="AMPARA">আমপারা</option>
-                  <option value="NAJERA">নাযেরা</option>
-                  <option value="HEFZ">হিফজ</option>
+                  <option value="">{t("প্রযোজ্য নয়", "Not Applicable")}</option>
+                  <option value="NOORANI">{t("নূরানী", "Noorani")}</option>
+                  <option value="QAIDA">{t("কায়দা", "Qaida")}</option>
+                  <option value="AMPARA">{t("আমপারা", "Ampara")}</option>
+                  <option value="NAJERA">{t("নাযেরা", "Najera")}</option>
+                  <option value="HEFZ">{t("হিফজ", "Hefz")}</option>
                 </select>
               </div>
             </div>
@@ -631,7 +681,7 @@ export default function ApplyAdmissionPage() {
             <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor="guardianName" className="text-sm font-medium">
-                  অভিভাবকের নাম *
+                  {t("অভিভাবকের নাম *", "Guardian Name *")}
                 </label>
                 <input
                   id="guardianName"
@@ -640,14 +690,14 @@ export default function ApplyAdmissionPage() {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, guardianName: e.target.value }))
                   }
-                  placeholder="অভিভাবকের পূর্ণ নাম"
+                  placeholder={t("অভিভাবকের পূর্ণ নাম", "Guardian full name")}
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="guardianPhone" className="text-sm font-medium">
-                  অভিভাবকের মোবাইল নম্বর *
+                  {t("অভিভাবকের মোবাইল নম্বর *", "Guardian Phone Number *")}
                 </label>
                 <input
                   id="guardianPhone"
@@ -664,7 +714,7 @@ export default function ApplyAdmissionPage() {
 
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="presentAddress" className="text-sm font-medium">
-                  বর্তমান ঠিকানা
+                  {t("বর্তমান ঠিকানা", "Present Address")}
                 </label>
                 <input
                   id="presentAddress"
@@ -672,7 +722,10 @@ export default function ApplyAdmissionPage() {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, presentAddress: e.target.value }))
                   }
-                  placeholder="বাসা, রাস্তা, থানা, জেলা"
+                  placeholder={t(
+                    "বাসা, রাস্তা, থানা, জেলা",
+                    "House, Road, Thana, District",
+                  )}
                   className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
@@ -682,14 +735,15 @@ export default function ApplyAdmissionPage() {
               <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
-                    ভর্তি আবেদন ফি{selectedClass ? ` (${selectedClass.name})` : ""}:{" "}
+                    {t("ভর্তি আবেদন ফি", "Admission Fee")}
+                    {selectedClass ? ` (${selectedClass.name})` : ""}:{" "}
                     <span className="text-primary">
                       ৳{effectiveAdmissionFee.toLocaleString()}
                     </span>
                   </p>
                   {selectedClass?.feeSummary?.monthly ? (
                     <span className="text-xs text-muted-foreground">
-                      মাসিক বেতন: ৳
+                      {t("মাসিক বেতন:", "Monthly Tuition:")} ৳
                       {selectedClass.feeSummary.monthly.toLocaleString()}
                     </span>
                   ) : null}
@@ -699,7 +753,7 @@ export default function ApplyAdmissionPage() {
                     htmlFor="paymentMethod"
                     className="text-xs font-medium text-muted-foreground"
                   >
-                    পেমেন্ট মাধ্যম নির্বাচন করুন
+                    {t("পেমেন্ট মাধ্যম নির্বাচন করুন", "Select Payment Method")}
                   </label>
                   <select
                     id="paymentMethod"
@@ -729,7 +783,9 @@ export default function ApplyAdmissionPage() {
               ) : (
                 <Send className="h-4 w-4" />
               )}
-              {submitting ? "জমা দেওয়া হচ্ছে..." : "আবেদন জমা দিন"}
+              {submitting
+                ? t("জমা দেওয়া হচ্ছে...", "Submitting...")
+                : t("আবেদন জমা দিন", "Submit Application")}
             </Button>
           </form>
         )}

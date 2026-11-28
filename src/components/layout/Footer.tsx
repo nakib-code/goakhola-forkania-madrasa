@@ -1,18 +1,26 @@
+"use client";
+
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 
 import { SchoolLogo } from "@/components/layout/SchoolLogo";
 import type { SchoolBranding } from "@/lib/school-branding";
+import { useLanguage } from "@/providers/language-provider";
 
 const quickLinks = [
-  { label: "হোম", href: "/" },
-  { label: "নোটিশ", href: "/notice" },
-  { label: "ভর্তি তথ্য", href: "/admission" },
-  { label: "ভর্তি আবেদন", href: "/admission/apply" },
-  { label: "আবেদন ট্র্যাক করুন", href: "/admission/track" },
+  { label: "হোম", labelEn: "Home", href: "/" },
+  { label: "নোটিশ", labelEn: "Notices", href: "/notice" },
+  { label: "ভর্তি তথ্য", labelEn: "Admissions", href: "/admission" },
+  { label: "ভর্তি আবেদন", labelEn: "Apply Online", href: "/admission/apply" },
+  {
+    label: "আবেদন ট্র্যাক করুন",
+    labelEn: "Track Application",
+    href: "/admission/track",
+  },
 ];
 
 export function Footer({ branding }: { branding: SchoolBranding }) {
+  const { t, isBn } = useLanguage();
   const hasContact = Boolean(
     branding.address || branding.phone || branding.email,
   );
@@ -34,14 +42,18 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
             </Link>
 
             <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">
-              দ্বীনি শিক্ষা, নৈতিকতা ও আদর্শের সমন্বয়ে শিক্ষার্থীদের সুন্দর
-              ভবিষ্যৎ গড়ে তোলার লক্ষ্যে আমরা কাজ করে যাচ্ছি।
+              {t(
+                "দ্বীনি শিক্ষা, নৈতিকতা ও আদর্শের সমন্বয়ে শিক্ষার্থীদের সুন্দর ভবিষ্যৎ গড়ে তোলার লক্ষ্যে আমরা কাজ করে যাচ্ছি।",
+                "Dedicated to nurturing students with Islamic values, moral character, and modern academic excellence.",
+              )}
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-sm font-semibold">দ্রুত লিংক</h3>
+            <h3 className="text-sm font-semibold">
+              {t("দ্রুত লিংক", "Quick Links")}
+            </h3>
 
             <nav className="mt-4 flex flex-col gap-3">
               {quickLinks.map((link) => (
@@ -50,7 +62,7 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
                   href={link.href}
                   className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
                 >
-                  {link.label}
+                  {isBn ? link.label : link.labelEn}
                 </Link>
               ))}
             </nav>
@@ -58,7 +70,9 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
 
           {/* Contact */}
           <div>
-            <h3 className="text-sm font-semibold">যোগাযোগ</h3>
+            <h3 className="text-sm font-semibold">
+              {t("যোগাযোগ", "Contact")}
+            </h3>
 
             <div className="mt-4 space-y-3.5 text-sm text-muted-foreground">
               {branding.address && (
@@ -90,8 +104,10 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
 
               {!hasContact && (
                 <p className="text-xs text-muted-foreground">
-                  প্রতিষ্ঠানের যোগাযোগের তথ্য স্কুল সেটিংস থেকে হালনাগাদ করা
-                  হবে।
+                  {t(
+                    "প্রতিষ্ঠানের যোগাযোগের তথ্য স্কুল সেটিংস থেকে হালনাগাদ করা হবে।",
+                    "Institution contact information will appear once updated in school settings.",
+                  )}
                 </p>
               )}
             </div>
@@ -101,11 +117,17 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
         {/* Bottom */}
         <div className="flex flex-col gap-3 border-t py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p className="text-xs text-muted-foreground sm:text-sm">
-            © {new Date().getFullYear()} {branding.name}। সর্বস্বত্ব সংরক্ষিত।
+            {t(
+              `© ${new Date().getFullYear()} ${branding.name}। সর্বস্বত্ব সংরক্ষিত।`,
+              `© ${new Date().getFullYear()} ${branding.name}. All rights reserved.`,
+            )}
           </p>
 
           <p className="text-xs text-muted-foreground">
-            আল্লাহ আমাদের সকলকে কবুল করুন।
+            {t(
+              "আল্লাহ আমাদের সকলকে কবুল করুন।",
+              "May Allah bless our institution and students.",
+            )}
           </p>
         </div>
       </div>

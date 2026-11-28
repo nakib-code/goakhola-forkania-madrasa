@@ -4,13 +4,16 @@ import { Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { SchoolLogo } from "@/components/layout/SchoolLogo";
 import { Button } from "@/components/ui/button";
 import { navItems } from "@/data/navbar";
 import type { SchoolBranding } from "@/lib/school-branding";
+import { useLanguage } from "@/providers/language-provider";
 
 export function Navbar({ branding }: { branding: SchoolBranding }) {
   const [open, setOpen] = useState(false);
+  const { t, isBn } = useLanguage();
 
   return (
     <>
@@ -35,7 +38,7 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
                 href="/admission/apply"
                 className="shrink-0 text-xs font-medium transition-opacity hover:opacity-80 sm:text-sm"
               >
-                অনলাইন ভর্তি চলছে
+                {t("অনলাইন ভর্তি চলছে", "Online Admission Open")}
               </Link>
             )}
           </div>
@@ -60,7 +63,7 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
                 </span>
 
                 <span className="mt-1 block text-[10px] text-muted-foreground">
-                  দ্বীনি ও আধুনিক শিক্ষা
+                  {t("দ্বীনি ও আধুনিক শিক্ষা", "Islamic & Modern Education")}
                 </span>
               </div>
             </Link>
@@ -73,38 +76,46 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
                   href={item.href}
                   className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 >
-                  {item.label}
+                  {isBn ? item.label : item.labelEn}
                 </Link>
               ))}
             </nav>
 
             {/* Desktop Admission CTA */}
             <div className="hidden items-center gap-2 md:flex">
+              <LanguageSwitcher compact />
               <Link
                 href="/admission/track"
                 className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
               >
-                ট্র্যাক করুন
+                {t("ট্র্যাক করুন", "Track Status")}
               </Link>
               <Link
                 href="/admission/apply"
                 className="button-common button-primary"
               >
-                ভর্তি আবেদন
+                {t("ভর্তি আবেদন", "Apply Now")}
               </Link>
             </div>
 
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-10 rounded-xl md:hidden"
-              onClick={() => setOpen((prev) => !prev)}
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-            >
-              {open ? <X className="size-5" /> : <Menu className="size-5" />}
-            </Button>
+            {/* Mobile Controls */}
+            <div className="flex items-center gap-1.5 md:hidden">
+              <LanguageSwitcher compact />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-10 rounded-xl"
+                onClick={() => setOpen((prev) => !prev)}
+                aria-label={
+                  open
+                    ? t("মেনু বন্ধ করুন", "Close menu")
+                    : t("মেনু খুলুন", "Open menu")
+                }
+                aria-expanded={open}
+              >
+                {open ? <X className="size-5" /> : <Menu className="size-5" />}
+              </Button>
+            </div>
           </div>
 
           {/* Mobile Navigation */}
@@ -118,7 +129,7 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
                     onClick={() => setOpen(false)}
                     className="rounded-xl px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                   >
-                    {item.label}
+                    {isBn ? item.label : item.labelEn}
                   </Link>
                 ))}
               </nav>
@@ -130,14 +141,14 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
                   onClick={() => setOpen(false)}
                   className="inline-flex h-10 items-center justify-center rounded-xl border border-primary/20 text-sm font-medium text-primary"
                 >
-                  ট্র্যাক করুন
+                  {t("ট্র্যাক করুন", "Track Status")}
                 </Link>
                 <Link
                   href="/admission/apply"
                   onClick={() => setOpen(false)}
                   className="button-common button-primary w-full"
                 >
-                  ভর্তি আবেদন
+                  {t("ভর্তি আবেদন", "Apply Now")}
                 </Link>
               </div>
             </div>
