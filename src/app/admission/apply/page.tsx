@@ -77,7 +77,7 @@ export default function ApplyAdmissionPage() {
   const [loading, setLoading] = useState(true);
   const [configError, setConfigError] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
+  const createInitialForm = (defaultMethod = "CASH") => ({
     studentName: "",
     nameBangla: "",
     dateOfBirth: "",
@@ -92,8 +92,11 @@ export default function ApplyAdmissionPage() {
     guardianPhone: "",
     guardianRelationship: "FATHER",
     presentAddress: "",
-    paymentMethod: "CASH",
+    paymentMethod: defaultMethod,
   });
+
+  const [defaultPaymentMethod, setDefaultPaymentMethod] = useState("CASH");
+  const [form, setForm] = useState(() => createInitialForm("CASH"));
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -126,6 +129,7 @@ export default function ApplyAdmissionPage() {
           data.admissionFee > 0 ||
           data.classes.some((c) => (c.resolvedAdmissionFee ?? 0) > 0)
         ) {
+          setDefaultPaymentMethod(firstConfiguredMfs);
           setForm((prev) => ({ ...prev, paymentMethod: firstConfiguredMfs }));
         }
       })
@@ -145,16 +149,26 @@ export default function ApplyAdmissionPage() {
       setSections([]);
       return;
     }
+    const controller = new AbortController();
     fetch(`/api/admission/config?classId=${encodeURIComponent(form.classId)}`, {
       cache: "no-store",
+      signal: controller.signal,
     })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : { data: { sections: [] } }))
       .then((json) => {
+        if (controller.signal.aborted) return;
         setSections(
           Array.isArray(json?.data?.sections) ? json.data.sections : [],
         );
       })
-      .catch(() => setSections([]));
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSections([]);
+        }
+      });
+    return () => {
+      controller.abort();
+    };
   }, [form.classId]);
 
   const selectedClass = config?.classes.find(
@@ -234,9 +248,20 @@ export default function ApplyAdmissionPage() {
 
   const copyAppNo = async () => {
     if (!created) return;
-    await navigator.clipboard.writeText(created.applicationNo);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(created.applicationNo);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setSubmitError("আবেদন নম্বর কপি করা যায়নি। অনুগ্রহ করে ম্যানুয়ালি কপি করুন।");
+    }
+  };
+
+  const handleResetForNewApplication = () => {
+    setCreated(null);
+    setSubmitError(null);
+    setSections([]);
+    setForm(createInitialForm(defaultPaymentMethod));
   };
 
   return (
@@ -428,7 +453,7 @@ export default function ApplyAdmissionPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCreated(null)}
+                onClick={handleResetForNewApplication}
                 className="h-11 rounded-xl"
               >
                 নতুন আবেদন করুন

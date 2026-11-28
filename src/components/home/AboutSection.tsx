@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Target } from "lucide-react";
 
 export function AboutSection() {
   return (
-    <section className="section-common overflow-hidden py-8 md:py-16">
+    <section id="about" className="section-common overflow-hidden py-8 md:py-16">
       <div>
         {/* Section Header */}
         <div className="mb-10 max-w-2xl sm:mb-14">
@@ -92,7 +92,7 @@ export function AboutSection() {
             {/* CTA */}
             <div className="mt-7">
               <Link
-                href="/about"
+                href="/admission"
                 className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
                 বিস্তারিত জানুন

@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 
 export interface LandingConnectionConfig {
@@ -54,9 +56,78 @@ export const ADMIN_SESSION_COOKIE = "landing_admin_session";
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString("hex");
 
 function normalizeApiBaseUrl(raw: string): string {
-  const trimmed = raw.trim().replace(/\/+$/, "");
+  const trimmed = raw.trim();
   if (!trimmed) return "";
-  return trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+  try {
+    const parsed = new URL(trimmed);
+    const cleanPath = parsed.pathname.replace(/\/+$/, "");
+    const base = `${parsed.origin}${cleanPath}`;
+    return base.endsWith("/api/v1") ? base : `${base}/api/v1`;
+  } catch {
+    const clean = trimmed.split(/[?#]/)[0]?.replace(/\/+$/, "") ?? "";
+    if (!clean) return "";
+    return clean.endsWith("/api/v1") ? clean : `${clean}/api/v1`;
+  }
+}
+
+function isRestrictedIpAddress(ip: string, allowLocalDev: boolean): boolean {
+  const normalized = ip.toLowerCase().replace(/^\[|\]$/g, "");
+
+  // IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1 or ::ffff:7f00:1)
+  if (normalized.startsWith("::ffff:")) {
+    const mapped = normalized.slice(7);
+    if (net.isIPv4(mapped)) {
+      return isRestrictedIpAddress(mapped, allowLocalDev);
+    }
+    const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(mapped);
+    if (hexMatch) {
+      const hi = Number.parseInt(hexMatch[1], 16);
+      const lo = Number.parseInt(hexMatch[2], 16);
+      const ipv4 = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+      return isRestrictedIpAddress(ipv4, allowLocalDev);
+    }
+    return true;
+  }
+
+  if (normalized === "::" || normalized === "0:0:0:0:0:0:0:0") {
+    return true;
+  }
+
+  if (normalized === "::1" || normalized === "0:0:0:0:0:0:0:1") {
+    return !allowLocalDev;
+  }
+
+  // IPv4 private / loopback / link-local / CGNAT / unspecified ranges
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(
+    normalized,
+  );
+  if (ipv4Match) {
+    const [a, b] = [Number(ipv4Match[1]), Number(ipv4Match[2])];
+    if (a === 127) return !allowLocalDev;
+    if (a === 0) return true; // 0.0.0.0/8
+    if (a === 10) return true; // 10.0.0.0/8
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+    if (a === 192 && b === 168) return true; // 192.168.0.0/16
+    if (a === 169 && b === 254) return true; // 169.254.0.0/16 (cloud metadata)
+    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10
+    if (a >= 224) return true; // multicast / reserved
+    return false;
+  }
+
+  // IPv6 unique-local (fc00::/7), link-local (fe80::/10), multicast (ff00::/8)
+  if (
+    normalized.startsWith("fc") ||
+    normalized.startsWith("fd") ||
+    normalized.startsWith("fe8") ||
+    normalized.startsWith("fe9") ||
+    normalized.startsWith("fea") ||
+    normalized.startsWith("feb") ||
+    normalized.startsWith("ff")
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 function isPrivateOrRestrictedHost(hostname: string, allowLocalDev: boolean): boolean {
@@ -66,50 +137,27 @@ function isPrivateOrRestrictedHost(hostname: string, allowLocalDev: boolean): bo
     host === "metadata.google.internal" ||
     host === "metadata" ||
     host.endsWith(".internal") ||
-    host.endsWith(".local")
+    host.endsWith(".local") ||
+    host === "0.0.0.0" ||
+    host === "::"
   ) {
     return true;
   }
 
-  const isLoopback =
-    host === "localhost" ||
-    host === "::1" ||
-    host === "0.0.0.0" ||
-    host.startsWith("127.");
-  if (isLoopback) {
+  if (host === "localhost") {
     return !allowLocalDev;
   }
 
-  // IPv4 private / link-local / CGNAT ranges
-  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (ipv4Match) {
-    const [a, b] = [Number(ipv4Match[1]), Number(ipv4Match[2])];
-    if (a === 10) return true; // 10.0.0.0/8
-    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
-    if (a === 192 && b === 168) return true; // 192.168.0.0/16
-    if (a === 169 && b === 254) return true; // 169.254.0.0/16 (cloud metadata)
-    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10
-    if (a === 0) return true;
-  }
-
-  // IPv6 unique-local (fc00::/7) and link-local (fe80::/10)
-  if (
-    host.startsWith("fc") ||
-    host.startsWith("fd") ||
-    host.startsWith("fe8") ||
-    host.startsWith("fe9") ||
-    host.startsWith("fea") ||
-    host.startsWith("feb")
-  ) {
-    return true;
+  if (net.isIP(host)) {
+    return isRestrictedIpAddress(host, allowLocalDev);
   }
 
   return false;
 }
 
-export function validateBackendApiUrl(
+export async function validateBackendApiUrl(
   raw: string,
-): { ok: true; apiBaseUrl: string } | { ok: false; message: string } {
+): Promise<{ ok: true; apiBaseUrl: string } | { ok: false; message: string }> {
   const trimmed = raw.trim();
   if (!trimmed) {
     return { ok: false, message: "Backend API URL is required" };
@@ -135,6 +183,12 @@ export function validateBackendApiUrl(
       message: "Backend API URL must use https:// in production",
     };
   }
+  if (parsed.username || parsed.password) {
+    return {
+      ok: false,
+      message: "Backend API URL must not include embedded credentials",
+    };
+  }
   if (isPrivateOrRestrictedHost(parsed.hostname, !isProd)) {
     return {
       ok: false,
@@ -142,7 +196,73 @@ export function validateBackendApiUrl(
     };
   }
 
+  // Resolve DNS to prevent DNS-rebinding / nip.io SSRF to private/metadata IPs
+  const cleanHost = parsed.hostname.replace(/^\[|\]$/g, "");
+  if (!net.isIP(cleanHost)) {
+    try {
+      const addresses = await dns.lookup(cleanHost, { all: true });
+      if (addresses.length === 0) {
+        return {
+          ok: false,
+          message: "Backend API hostname could not be resolved",
+        };
+      }
+      for (const addr of addresses) {
+        if (isRestrictedIpAddress(addr.address, !isProd)) {
+          return {
+            ok: false,
+            message:
+              "Backend API URL cannot resolve to private or restricted IP addresses",
+          };
+        }
+      }
+    } catch {
+      return {
+        ok: false,
+        message: "Backend API hostname could not be resolved",
+      };
+    }
+  }
+
   return { ok: true, apiBaseUrl: normalizeApiBaseUrl(parsed.toString()) };
+}
+
+// Lightweight per-IP in-memory rate limiter for landing Next.js proxy routes
+const proxyRateStore = new Map<string, { count: number; resetAt: number }>();
+let lastProxySweepAt = 0;
+
+export function checkProxyRateLimit(
+  req: Request,
+  options: { keyPrefix: string; windowMs: number; max: number },
+): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (now - lastProxySweepAt > 60_000 || proxyRateStore.size > 5000) {
+    lastProxySweepAt = now;
+    for (const [k, v] of proxyRateStore.entries()) {
+      if (v.resetAt <= now) proxyRateStore.delete(k);
+    }
+  }
+
+  const forwarded = req.headers.get("x-forwarded-for");
+  const realIp = req.headers.get("x-real-ip");
+  const ip =
+    forwarded?.split(",")[0]?.trim() || realIp?.trim() || "unknown";
+  const key = `${options.keyPrefix}:${ip}`;
+  const entry = proxyRateStore.get(key);
+
+  if (!entry || entry.resetAt <= now) {
+    proxyRateStore.set(key, { count: 1, resetAt: now + options.windowMs });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  entry.count += 1;
+  if (entry.count > options.max) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    };
+  }
+  return { allowed: true, retryAfterSec: 0 };
 }
 
 function getEnvDefaultConfig(): LandingConnectionConfig | null {
@@ -289,6 +409,7 @@ export async function verifyBackendHandshake(
       connectionKey: config.connectionKey,
     }),
     cache: "no-store",
+    redirect: "error",
   });
 
   const json = await res.json().catch(() => ({}));

@@ -8,7 +8,7 @@ import {galleryItems} from "../../data/home"
 
 export function GallerySection() {
   return (
-    <section className="container-common overflow-hidden py-8 md:py-16">
+    <section id="gallery" className="container-common overflow-hidden py-8 md:py-16">
       <div >
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:mb-10 md:flex-row md:items-end md:justify-between">
@@ -51,7 +51,7 @@ export function GallerySection() {
           {galleryItems.map((item) => (
             <Link
               key={item.id}
-              href={`/gallery/${item.id}`}
+              href="/#gallery"
               className={`group relative overflow-hidden rounded-2xl ${item.className}`}
             >
               <Image
@@ -87,10 +87,10 @@ export function GallerySection() {
         {/* Bottom CTA */}
         <div className="mt-7 flex justify-center">
           <Link
-            href="/gallery"
+            href="/admission"
             className="inline-flex h-11 items-center gap-2 rounded-xl border px-5 text-sm font-medium transition-colors hover:bg-muted"
           >
-            সব ছবি দেখুন
+            ভর্তি তথ্য দেখুন
             <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>

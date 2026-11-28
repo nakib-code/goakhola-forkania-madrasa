@@ -6,7 +6,7 @@ import { teachers } from "@/data/home";
 
 export function TeachersSection() {
   return (
-    <section className="section-common">
+    <section id="teachers" className="section-common">
         {/* Section Header */}
         <div className="mb-8 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
@@ -28,7 +28,7 @@ export function TeachersSection() {
 
           {/* Desktop Button */}
           <Link
-            href="/teachers"
+            href="/#teachers"
             className="group hidden shrink-0 items-center gap-2 text-sm font-medium text-primary transition-opacity hover:opacity-80 sm:inline-flex"
           >
             সকল শিক্ষক দেখুন
@@ -75,7 +75,7 @@ export function TeachersSection() {
         {/* Mobile Button */}
         <div className="mt-6 flex justify-center sm:hidden">
           <Link
-            href="/teachers"
+            href="/#teachers"
             className="group inline-flex h-11 items-center gap-2 rounded-xl border bg-background px-5 text-sm font-medium transition-colors hover:bg-muted"
           >
             সকল শিক্ষক দেখুন

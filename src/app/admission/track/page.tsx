@@ -68,6 +68,7 @@ function TrackAdmissionInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TrackResult | null>(null);
+  const [verifiedContact, setVerifiedContact] = useState("");
 
   const [trxMethod, setTrxMethod] = useState<"BKASH" | "NAGAD" | "ROCKET">(
     "BKASH",
@@ -115,7 +116,10 @@ function TrackAdmissionInner() {
       setLoading(true);
       setError(null);
       fetchTrack(prefillAppNo, prefillPhone)
-        .then((data) => setResult(data))
+        .then((data) => {
+          setResult(data);
+          setVerifiedContact(prefillPhone.trim());
+        })
         .catch((err) =>
           setError(err instanceof Error ? err.message : "ট্র্যাক করা যায়নি"),
         )
@@ -124,12 +128,22 @@ function TrackAdmissionInner() {
   }, [searchParams, fetchTrack]);
 
   useEffect(() => {
-    if (!result?.payment) return;
-    const pm = result.payment.paymentMethod;
+    const configured: Array<"BKASH" | "NAGAD" | "ROCKET"> = [];
+    if (paymentMethods?.bkashNumber) configured.push("BKASH");
+    if (paymentMethods?.nagadNumber) configured.push("NAGAD");
+    if (paymentMethods?.rocketNumber) configured.push("ROCKET");
+
+    const pm = result?.payment?.paymentMethod;
     if (pm === "BKASH" || pm === "NAGAD" || pm === "ROCKET") {
-      setTrxMethod(pm);
+      if (configured.length === 0 || configured.includes(pm)) {
+        setTrxMethod(pm);
+        return;
+      }
     }
-  }, [result]);
+    if (configured.length > 0 && !configured.includes(trxMethod)) {
+      setTrxMethod(configured[0]);
+    }
+  }, [result, paymentMethods, trxMethod]);
 
   useEffect(() => {
     let active = true;
@@ -155,6 +169,7 @@ function TrackAdmissionInner() {
     try {
       const data = await fetchTrack(applicationNo, guardianPhone);
       setResult(data);
+      setVerifiedContact(guardianPhone.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : "ট্র্যাক করা যায়নি");
     } finally {
@@ -169,15 +184,16 @@ function TrackAdmissionInner() {
     setTrxMessage(null);
     setSubmittingTrx(true);
     try {
-      const isEmail = guardianPhone.includes("@");
+      const contact = (verifiedContact || guardianPhone).trim();
+      const isEmail = contact.includes("@");
       const res = await fetch("/api/admission/track/payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           applicationNo: result.applicationNo,
           ...(isEmail
-            ? { studentEmail: guardianPhone.trim() }
-            : { guardianPhone: guardianPhone.trim() }),
+            ? { studentEmail: contact }
+            : { guardianPhone: contact }),
           paymentMethod: trxMethod,
           transactionId: trxId.trim(),
           ...(senderPhone.trim() ? { senderPhone: senderPhone.trim() } : {}),
@@ -191,7 +207,7 @@ function TrackAdmissionInner() {
       setTrxId("");
       setSenderPhone("");
       setTrxMessage("Transaction ID সফলভাবে জমা হয়েছে — যাচাইয়ের অপেক্ষায় আছে।");
-      const refreshed = await fetchTrack(result.applicationNo, guardianPhone);
+      const refreshed = await fetchTrack(result.applicationNo, contact);
       setResult(refreshed);
     } catch (err) {
       setError(err instanceof Error ? err.message : "TrxID জমা দেওয়া যায়নি");

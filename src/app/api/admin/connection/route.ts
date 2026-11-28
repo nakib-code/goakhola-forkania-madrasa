@@ -44,7 +44,7 @@ export async function GET() {
       const verified = await verifyBackendHandshake(config);
       const classesRes = await fetch(
         `${config.apiBaseUrl}/public/schools/${config.schoolId}/classes/active`,
-        { cache: "no-store" },
+        { cache: "no-store", redirect: "error" },
       );
       const classesJson = await classesRes.json().catch(() => ({}));
       const activeClassesCount = Array.isArray(classesJson?.data)
@@ -88,9 +88,13 @@ export async function POST(req: Request) {
       cookieStore.get(ADMIN_SESSION_COOKIE)?.value,
     );
     const existing = getConnectionConfig();
+    const hasEnvAdminAuth = Boolean(
+      process.env.LANDING_ADMIN_EMAIL?.trim() &&
+        process.env.LANDING_ADMIN_PASSWORD,
+    );
 
-    // Once paired, require an authenticated admin session to change connection settings
-    if (existing && !session) {
+    // Require an authenticated admin session once paired OR when env admin credentials are configured
+    if ((existing || hasEnvAdminAuth) && !session) {
       return NextResponse.json(
         { success: false, message: "Authentication required" },
         { status: 401 },
@@ -105,8 +109,6 @@ export async function POST(req: Request) {
 
     const apiBaseUrl = String(body.apiBaseUrl ?? "").trim();
     const schoolId = Number(body.schoolId);
-    const connectionKey =
-      String(body.connectionKey ?? "").trim() || existing?.connectionKey || "";
 
     if (!apiBaseUrl || !Number.isInteger(schoolId) || schoolId <= 0) {
       return NextResponse.json(
@@ -115,17 +117,30 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!connectionKey) {
+    const validatedUrl = await validateBackendApiUrl(apiBaseUrl);
+    if (!validatedUrl.ok) {
       return NextResponse.json(
-        { success: false, message: "Website Connection Key is required" },
+        { success: false, message: validatedUrl.message },
         { status: 400 },
       );
     }
 
-    const validatedUrl = validateBackendApiUrl(apiBaseUrl);
-    if (!validatedUrl.ok) {
+    const providedKey = String(body.connectionKey ?? "").trim();
+    const isSameBackendUrl =
+      existing && existing.apiBaseUrl === validatedUrl.apiBaseUrl;
+    // Never reuse the stored connection key when pointing to a different Backend API URL
+    const connectionKey =
+      providedKey || (isSameBackendUrl ? existing.connectionKey : "");
+
+    if (!connectionKey) {
       return NextResponse.json(
-        { success: false, message: validatedUrl.message },
+        {
+          success: false,
+          message:
+            existing && !isSameBackendUrl
+              ? "Please re-enter the Website Connection Key when changing the Backend API URL"
+              : "Website Connection Key is required",
+        },
         { status: 400 },
       );
     }
@@ -143,7 +158,7 @@ export async function POST(req: Request) {
 
     const classesRes = await fetch(
       `${saved.config.apiBaseUrl}/public/schools/${saved.config.schoolId}/classes/active`,
-      { cache: "no-store" },
+      { cache: "no-store", redirect: "error" },
     );
     const classesJson = await classesRes.json().catch(() => ({}));
     const activeClassesCount = Array.isArray(classesJson?.data)

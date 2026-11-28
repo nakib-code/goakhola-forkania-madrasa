@@ -1,14 +1,37 @@
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
+  checkProxyRateLimit,
   createAdminSessionToken,
   getConnectionConfig,
   invalidateHandshakeCache,
   saveConnectionConfig,
 } from "@/lib/connection";
 
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 export async function POST(req: Request) {
+  const limit = checkProxyRateLimit(req, {
+    keyPrefix: "landing-admin-login",
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Too many login attempts. Please try again later.",
+      },
+      { status: 429 },
+    );
+  }
+
   try {
     const body = (await req.json().catch(() => ({}))) as {
       email?: string;
@@ -46,6 +69,7 @@ export async function POST(req: Request) {
             password,
           }),
           cache: "no-store",
+          redirect: "error",
         },
       );
 
@@ -106,8 +130,8 @@ export async function POST(req: Request) {
     if (
       envEmail &&
       envPassword &&
-      email.toLowerCase() === envEmail &&
-      password === envPassword
+      timingSafeStringEqual(email.toLowerCase(), envEmail) &&
+      timingSafeStringEqual(password, envPassword)
     ) {
       const token = createAdminSessionToken({ email: envEmail, schoolId: 0 });
       const res = NextResponse.json({
@@ -132,12 +156,11 @@ export async function POST(req: Request) {
       },
       { status: 401 },
     );
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
         success: false,
-        message:
-          error instanceof Error ? error.message : "Failed to sign in",
+        message: "Failed to sign in. Please try again later.",
       },
       { status: 500 },
     );
