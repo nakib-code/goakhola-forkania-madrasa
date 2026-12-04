@@ -22,16 +22,19 @@ interface LiveClassFee {
   feeSummary?: ClassFeeSummary;
 }
 
-const fallbackFees: Array<{ bn: string; en: string; amount: string }> = [
-  { bn: "ভর্তি ফি", en: "Admission Fee", amount: "৳ 5,000" },
-  { bn: "মাসিক বেতন", en: "Monthly Tuition", amount: "৳ 1,500" },
-  { bn: "পরীক্ষার ফি", en: "Exam Fee", amount: "৳ 500" },
-  { bn: "অন্যান্য", en: "Other Fees", amount: "৳ 300" },
+const fallbackFees: Array<{ bn: string; en: string; amount: number }> = [
+  { bn: "ভর্তি ফি", en: "Admission Fee", amount: 5000 },
+  { bn: "মাসিক বেতন", en: "Monthly Tuition", amount: 1500 },
+  { bn: "পরীক্ষার ফি", en: "Exam Fee", amount: 500 },
+  { bn: "অন্যান্য", en: "Other Fees", amount: 300 },
 ];
 
-const formatBDT = (value: number | null | undefined) =>
+const formatBDT = (
+  value: number | null | undefined,
+  isBn: boolean,
+) =>
   value !== null && value !== undefined && Number.isFinite(value)
-    ? `৳ ${Number(value).toLocaleString("en-BD")}`
+    ? `৳ ${Number(value).toLocaleString(isBn ? "bn-BD" : "en-BD")}`
     : "—";
 
 const FeeStructure = () => {
@@ -91,7 +94,7 @@ const FeeStructure = () => {
             defaultAdmissionFee > 0 && (
               <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs font-medium">
                 {t("সাধারণ ভর্তি ফি:", "Default Admission Fee:")}{" "}
-                {formatBDT(defaultAdmissionFee)}
+                {formatBDT(defaultAdmissionFee, isBn)}
               </span>
             )}
         </div>
@@ -132,16 +135,16 @@ const FeeStructure = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right font-semibold text-primary">
-                        {formatBDT(adm)}
+                        {formatBDT(adm, isBn)}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        {formatBDT(cls.feeSummary?.monthly)}
+                        {formatBDT(cls.feeSummary?.monthly, isBn)}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        {formatBDT(cls.feeSummary?.exam)}
+                        {formatBDT(cls.feeSummary?.exam, isBn)}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        {formatBDT(cls.feeSummary?.session)}
+                        {formatBDT(cls.feeSummary?.session, isBn)}
                       </td>
                     </tr>
                   );
@@ -157,7 +160,9 @@ const FeeStructure = () => {
                 className="flex justify-between border-b p-5 last:border-0"
               >
                 <span>{isBn ? fee.bn : fee.en}</span>
-                <span className="font-semibold">{fee.amount}</span>
+                <span className="font-semibold">
+                  {formatBDT(fee.amount, isBn)}
+                </span>
               </div>
             ))}
           </div>

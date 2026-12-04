@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
+import localFont from "next/font/local";
 
 import "./globals.css";
+import { BotanicalWatermark } from "@/components/layout/BotanicalWatermark";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/navbar";
 import { getSchoolBranding } from "@/lib/school-branding";
@@ -9,19 +10,43 @@ import { LanguageProvider } from "@/providers/language-provider";
 
 export const dynamic = "force-dynamic";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  variable: "--font-inter",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const hindSiliguri = localFont({
+  src: [
+    {
+      path: "./fonts/hind-siliguri-bengali-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/hind-siliguri-bengali-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "./fonts/hind-siliguri-bengali-600.woff2",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "./fonts/hind-siliguri-bengali-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-hind-siliguri",
+  display: "swap",
+});
+
+const geistMono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const notoSansBengali = Noto_Sans_Bengali({
-  variable: "--font-noto-bengali",
-  subsets: ["bengali"],
+  display: "swap",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,14 +72,17 @@ export default async function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${notoSansBengali.variable} h-full antialiased`}
+      className={`${hindSiliguri.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body>
-        <LanguageProvider>
-          <Navbar branding={branding} />
-          {children}
-          <Footer branding={branding} />
-        </LanguageProvider>
+        <BotanicalWatermark />
+        <div className="relative z-10">
+          <LanguageProvider>
+            <Navbar branding={branding} />
+            {children}
+            <Footer branding={branding} />
+          </LanguageProvider>
+        </div>
       </body>
     </html>
   );

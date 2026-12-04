@@ -26,10 +26,15 @@ export function GallerySection() {
   const { t, isBn } = useLanguage();
   const [activeFilter, setActiveFilter] = useState("ALL");
 
+  const uniqueGalleryItems = galleryItems.filter(
+    (item, index, self) =>
+      self.findIndex((other) => other.image === item.image) === index,
+  );
+
   const visibleItems =
     activeFilter === "ALL"
-      ? galleryItems
-      : galleryItems.filter((item) => item.category === activeFilter);
+      ? uniqueGalleryItems
+      : uniqueGalleryItems.filter((item) => item.category === activeFilter);
 
   return (
     <section id="gallery" className="container-common overflow-hidden py-8 md:py-16">

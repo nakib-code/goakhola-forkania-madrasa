@@ -9,6 +9,7 @@ import { useLanguage } from "@/providers/language-provider";
 
 const quickLinks = [
   { label: "হোম", labelEn: "Home", href: "/" },
+  { label: "আমাদের সম্পর্কে", labelEn: "About", href: "/about" },
   { label: "নোটিশ", labelEn: "Notices", href: "/notice" },
   { label: "ভর্তি তথ্য", labelEn: "Admissions", href: "/admission" },
   { label: "ভর্তি আবেদন", labelEn: "Apply Online", href: "/admission/apply" },
@@ -21,6 +22,7 @@ const quickLinks = [
 
 export function Footer({ branding }: { branding: SchoolBranding }) {
   const { t, isBn } = useLanguage();
+  const schoolName = isBn ? branding.name : (branding.nameEn ?? branding.name);
   const hasContact = Boolean(
     branding.address || branding.phone || branding.email,
   );
@@ -35,10 +37,10 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
             <Link href="/" className="inline-flex items-center gap-3">
               <SchoolLogo
                 logo={branding.logo}
-                name={branding.name}
+                name={schoolName}
                 sizeClass="size-10"
               />
-              <h2 className="text-xl font-bold sm:text-2xl">{branding.name}</h2>
+              <h2 className="text-xl font-bold sm:text-2xl">{schoolName}</h2>
             </Link>
 
             <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">
@@ -118,8 +120,8 @@ export function Footer({ branding }: { branding: SchoolBranding }) {
         <div className="flex flex-col gap-3 border-t py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p className="text-xs text-muted-foreground sm:text-sm">
             {t(
-              `© ${new Date().getFullYear()} ${branding.name}। সর্বস্বত্ব সংরক্ষিত।`,
-              `© ${new Date().getFullYear()} ${branding.name}. All rights reserved.`,
+              `© ${new Date().getFullYear()} ${schoolName}। সর্বস্বত্ব সংরক্ষিত।`,
+              `© ${new Date().getFullYear()} ${schoolName}. All rights reserved.`,
             )}
           </p>
 

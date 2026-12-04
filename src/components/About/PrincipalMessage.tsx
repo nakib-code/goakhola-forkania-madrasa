@@ -8,7 +8,7 @@ export function PrincipalMessage() {
           {/* Principal Image */}
           <div className="mx-auto h-64 w-64 overflow-hidden rounded-3xl">
             <img
-              src="/images/principal.webp"
+              src="/images/teachers/teacher.jpeg"
               alt="অধ্যক্ষ"
               className="h-full w-full object-cover"
             />

@@ -13,6 +13,13 @@ const MUHTAMIM_MESSAGES_EN = [
 
 export function MuhtamimMessage() {
   const { t, isBn } = useLanguage();
+  const isPlaceholder =
+    !muhtamimData.name || muhtamimData.name.includes("[");
+
+  if (isPlaceholder) {
+    return null;
+  }
+
   const messages = isBn ? muhtamimData.messages : MUHTAMIM_MESSAGES_EN;
 
   return (

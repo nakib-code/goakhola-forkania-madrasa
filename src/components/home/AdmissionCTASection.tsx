@@ -10,7 +10,8 @@ export function AdmissionCTASection({
 }: {
   branding: SchoolBranding;
 }) {
-  const { t } = useLanguage();
+  const { t, isBn } = useLanguage();
+  const schoolName = isBn ? branding.name : (branding.nameEn ?? branding.name);
 
   return (
     <section className="section-common">
@@ -37,8 +38,8 @@ export function AdmissionCTASection({
           {/* Description */}
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-primary-foreground/85 sm:text-base sm:leading-8">
             {t(
-              `দ্বীনি শিক্ষা, নৈতিকতা ও আদর্শের সমন্বয়ে আপনার সন্তানকে গড়ে তুলতে ${branding.name}-এর সাথে যুক্ত হোন। ঘরে বসেই অনলাইনে আবেদন জমা দিন ও আবেদনের অবস্থা ট্র্যাক করুন।`,
-              `Join ${branding.name} to nurture your child with Islamic education, ethics, and strong character. Apply online from home and track your application status anytime.`,
+              `দ্বীনি শিক্ষা, নৈতিকতা ও আদর্শের সমন্বয়ে আপনার সন্তানকে গড়ে তুলতে ${schoolName}-এর সাথে যুক্ত হোন। ঘরে বসেই অনলাইনে আবেদন জমা দিন ও আবেদনের অবস্থা ট্র্যাক করুন।`,
+              `Join ${schoolName} to nurture your child with Islamic education, ethics, and strong character. Apply online from home and track your application status anytime.`,
             )}
           </p>
 

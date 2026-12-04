@@ -14,6 +14,7 @@ import { useLanguage } from "@/providers/language-provider";
 export function Navbar({ branding }: { branding: SchoolBranding }) {
   const [open, setOpen] = useState(false);
   const { t, isBn } = useLanguage();
+  const schoolName = isBn ? branding.name : (branding.nameEn ?? branding.name);
 
   return (
     <>
@@ -22,7 +23,7 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
         <div className="container-common">
           <div className="flex h-9 items-center justify-between gap-3 sm:h-10">
             <p className="truncate text-xs font-medium sm:text-sm">
-              {branding.name}
+              {schoolName}
             </p>
 
             {branding.phone ? (
@@ -55,11 +56,11 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
               onClick={() => setOpen(false)}
               className="flex min-w-0 items-center gap-2.5"
             >
-              <SchoolLogo logo={branding.logo} name={branding.name} />
+              <SchoolLogo logo={branding.logo} name={schoolName} />
 
               <div className="min-w-0 leading-none">
                 <span className="block truncate text-base font-bold tracking-tight">
-                  {branding.name}
+                  {schoolName}
                 </span>
 
                 <span className="mt-1 block text-[10px] text-muted-foreground">
@@ -69,12 +70,12 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                  className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary xl:px-4"
                 >
                   {isBn ? item.label : item.labelEn}
                 </Link>
@@ -82,24 +83,24 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
             </nav>
 
             {/* Desktop Admission CTA */}
-            <div className="hidden items-center gap-2 md:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <LanguageSwitcher compact />
               <Link
                 href="/admission/track"
-                className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary xl:px-3.5"
               >
                 {t("ট্র্যাক করুন", "Track Status")}
               </Link>
               <Link
                 href="/admission/apply"
-                className="button-common button-primary"
+                className="button-common button-primary whitespace-nowrap"
               >
                 {t("ভর্তি আবেদন", "Apply Now")}
               </Link>
             </div>
 
-            {/* Mobile Controls */}
-            <div className="flex items-center gap-1.5 md:hidden">
+            {/* Mobile & Tablet Controls */}
+            <div className="flex items-center gap-1.5 lg:hidden">
               <LanguageSwitcher compact />
               <Button
                 variant="ghost"
@@ -118,9 +119,9 @@ export function Navbar({ branding }: { branding: SchoolBranding }) {
             </div>
           </div>
 
-          {/* Mobile Navigation */}
+          {/* Mobile & Tablet Navigation */}
           {open && (
-            <div className="border-t border-primary/10 py-4 md:hidden">
+            <div className="border-t border-primary/10 py-4 lg:hidden">
               <nav className="flex flex-col gap-1">
                 {navItems.map((item) => (
                   <Link

@@ -35,6 +35,11 @@ const TEACHERS_EN: Record<
 
 export function TeachersSection() {
   const { t, isBn } = useLanguage();
+  const uniqueImages = new Set(teachers.map((item) => item.image));
+
+  if (teachers.length === 0 || uniqueImages.size < teachers.length) {
+    return null;
+  }
 
   return (
     <section id="teachers" className="section-common">

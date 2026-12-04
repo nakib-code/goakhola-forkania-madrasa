@@ -12,12 +12,12 @@ export function LanguageSwitcher({
   compact = false,
   className = "",
 }: LanguageSwitcherProps) {
-  const { lang, setLang } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
 
   return (
     <div
       role="group"
-      aria-label="Language switcher"
+      aria-label={t("ভাষা পরিবর্তন", "Language switcher")}
       className={`inline-flex items-center rounded-lg border border-primary/20 bg-primary/5 p-0.5 text-xs font-semibold ${className}`}
     >
       {!compact && <Languages className="mx-1.5 size-3.5 text-primary/70" />}

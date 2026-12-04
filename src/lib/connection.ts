@@ -155,6 +155,41 @@ function isPrivateOrRestrictedHost(hostname: string, allowLocalDev: boolean): bo
   return false;
 }
 
+function getAllowedBackendOrigins(): Set<string> {
+  const raw = process.env.ALLOWED_BACKEND_ORIGINS ?? "";
+  const origins = new Set<string>();
+  for (const entry of raw.split(",")) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      origins.add(parsed.origin.toLowerCase());
+    } catch {
+      // Ignore malformed env entries
+    }
+  }
+  return origins;
+}
+
+export function hasEnvAdminCredentials(): boolean {
+  return Boolean(
+    process.env.LANDING_ADMIN_EMAIL?.trim() &&
+      process.env.LANDING_ADMIN_PASSWORD,
+  );
+}
+
+export function hasLandingSetupToken(): boolean {
+  return Boolean(process.env.LANDING_SETUP_TOKEN?.trim());
+}
+
+export function verifyLandingSetupToken(provided: string | undefined): boolean {
+  const configured = process.env.LANDING_SETUP_TOKEN?.trim();
+  if (!configured || !provided?.trim()) return false;
+  const hashA = crypto.createHash("sha256").update(provided.trim()).digest();
+  const hashB = crypto.createHash("sha256").update(configured).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 export async function validateBackendApiUrl(
   raw: string,
 ): Promise<{ ok: true; apiBaseUrl: string } | { ok: false; message: string }> {
@@ -189,6 +224,18 @@ export async function validateBackendApiUrl(
       message: "Backend API URL must not include embedded credentials",
     };
   }
+
+  const allowedOrigins = getAllowedBackendOrigins();
+  if (
+    allowedOrigins.size > 0 &&
+    !allowedOrigins.has(parsed.origin.toLowerCase())
+  ) {
+    return {
+      ok: false,
+      message: "Backend API URL origin is not in the allowed backend origins list",
+    };
+  }
+
   if (isPrivateOrRestrictedHost(parsed.hostname, !isProd)) {
     return {
       ok: false,
@@ -324,8 +371,11 @@ export function saveConnectionConfig(
   invalidateHandshakeCache();
 
   try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), "utf-8");
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), {
+      encoding: "utf-8",
+      mode: 0o600,
+    });
     return { persistedToDisk: true, config };
   } catch {
     // Read-only filesystem (e.g. serverless) — keep in memory

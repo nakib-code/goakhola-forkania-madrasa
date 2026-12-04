@@ -20,7 +20,10 @@ import { tl, useLanguage } from "@/providers/language-provider";
 interface ConnectionState {
   authenticated: boolean;
   email: string | null;
-  paired: boolean;
+  paired?: boolean;
+  setupEnabled?: boolean;
+  requiresLogin?: boolean;
+  requiresSetupToken?: boolean;
   connection: {
     apiBaseUrl: string;
     schoolId: number;
@@ -54,6 +57,7 @@ export default function LandingAdminPage() {
   const [apiBaseUrl, setApiBaseUrl] = useState("");
   const [schoolId, setSchoolId] = useState("");
   const [connectionKey, setConnectionKey] = useState("");
+  const [setupToken, setSetupToken] = useState("");
   const [savingConnection, setSavingConnection] = useState(false);
   const [copiedEnv, setCopiedEnv] = useState(false);
 
@@ -174,6 +178,7 @@ export default function LandingAdminPage() {
           apiBaseUrl,
           schoolId: Number(schoolId),
           connectionKey: connectionKey.trim() || undefined,
+          ...(setupToken.trim() ? { setupToken: setupToken.trim() } : {}),
         }),
       });
       const json = await res.json();
@@ -259,8 +264,29 @@ export default function LandingAdminPage() {
           </div>
         )}
 
-        {/* Case 1: Paired but not signed in -> Email + Password Login */}
-        {state?.paired && !state.authenticated ? (
+        {/* Case 0: Production setup disabled (missing bootstrap credentials) */}
+        {state?.setupEnabled === false && !state?.authenticated ? (
+          <div className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm md:p-8">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+              <div className="space-y-2">
+                <h2 className="font-semibold text-amber-950">
+                  {t(
+                    "প্রাথমিক সেটআপ নিষ্ক্রিয় আছে",
+                    "Initial setup disabled: configure environment variables",
+                  )}
+                </h2>
+                <p className="text-sm text-amber-900">
+                  {t(
+                    "প্রোডাকশন নিরাপত্তার জন্য আন-অথেন্টিকেটেড প্রাথমিক পেয়ারিং বন্ধ রয়েছে। আপনার হোস্টিং এনভায়রনমেন্টে LANDING_ADMIN_EMAIL ও LANDING_ADMIN_PASSWORD (অথবা সরাসরি BACKEND_API_URL, SCHOOL_ID, WEBSITE_CONNECTION_KEY এবং LANDING_SESSION_SECRET) কনফিগার করে রিডিপ্লয় করুন।",
+                    "Unauthenticated initial pairing is disabled in production for security. Configure LANDING_ADMIN_EMAIL and LANDING_ADMIN_PASSWORD (or pre-configure BACKEND_API_URL, SCHOOL_ID, WEBSITE_CONNECTION_KEY, and LANDING_SESSION_SECRET) in your deployment environment variables and redeploy.",
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (state?.requiresLogin || state?.paired) && !state?.authenticated ? (
+          /* Case 1: Paired OR pre-pairing env admin auth -> Email + Password Login */
           <form
             onSubmit={handleLogin}
             className="space-y-5 rounded-2xl border bg-background p-6 shadow-sm md:p-8"
@@ -514,6 +540,26 @@ export default function LandingAdminPage() {
                   />
                 </div>
               </div>
+
+              {state?.requiresSetupToken && (
+                <div className="space-y-2">
+                  <label htmlFor="setupToken" className="text-sm font-medium">
+                    {t("সেটআপ টোকেন (Setup Token)", "Bootstrap Setup Token")}
+                  </label>
+                  <input
+                    id="setupToken"
+                    type="password"
+                    required
+                    value={setupToken}
+                    onChange={(e) => setSetupToken(e.target.value)}
+                    placeholder={t(
+                      "LANDING_SETUP_TOKEN লিখুন",
+                      "Enter LANDING_SETUP_TOKEN",
+                    )}
+                    className="h-11 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+              )}
 
               <Button
                 type="submit"

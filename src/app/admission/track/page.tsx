@@ -29,6 +29,13 @@ const PAYMENT_STATUS_LABELS: Record<string, { bn: string; en: string }> = {
   CANCELLED: { bn: "বাতিল", en: "Cancelled" },
 };
 
+const PAYMENT_METHOD_LABELS: Record<string, { bn: string; en: string }> = {
+  BKASH: { bn: "বিকাশ (bKash)", en: "bKash" },
+  NAGAD: { bn: "নগদ (Nagad)", en: "Nagad" },
+  ROCKET: { bn: "রকেট (Rocket)", en: "Rocket" },
+  CASH: { bn: "অফিসে নগদ", en: "Cash at Office" },
+};
+
 const ACCOUNT_TYPE_LABELS: Record<string, { bn: string; en: string }> = {
   PERSONAL: { bn: "পার্সোনাল (Send Money)", en: "Personal (Send Money)" },
   MERCHANT: { bn: "মার্চেন্ট (Payment)", en: "Merchant (Payment)" },
@@ -400,7 +407,9 @@ function TrackAdmissionInner() {
                   {t("জমার তারিখ", "Submitted On")}
                 </p>
                 <p className="font-medium">
-                  {new Date(result.createdAt).toLocaleDateString()}
+                  {new Date(result.createdAt).toLocaleDateString(
+                    isBn ? "bn-BD" : "en-BD",
+                  )}
                 </p>
               </div>
             </div>
@@ -457,8 +466,17 @@ function TrackAdmissionInner() {
               <div className="space-y-4 border-t pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">
-                    {t("পেমেন্ট:", "Payment:")} ৳{result.payment.amount} (
-                    {result.payment.paymentMethod})
+                    {t("পেমেন্ট:", "Payment:")} ৳
+                    {Number(result.payment.amount).toLocaleString(
+                      isBn ? "bn-BD" : "en-BD",
+                    )}{" "}
+                    (
+                    {PAYMENT_METHOD_LABELS[result.payment.paymentMethod]
+                      ? isBn
+                        ? PAYMENT_METHOD_LABELS[result.payment.paymentMethod].bn
+                        : PAYMENT_METHOD_LABELS[result.payment.paymentMethod].en
+                      : result.payment.paymentMethod}
+                    )
                   </p>
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${

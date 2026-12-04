@@ -33,6 +33,11 @@ function subscribe(callback: () => void): () => void {
   }
   const handleStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY || event.key === null) {
+      if (event.newValue === null) {
+        memoryLang = DEFAULT_LANG;
+      } else if (event.newValue === "en" || event.newValue === "bn") {
+        memoryLang = event.newValue;
+      }
       callback();
     }
   };
@@ -51,7 +56,9 @@ function getSnapshot(): AppLanguage {
       memoryLang = stored;
       return stored;
     }
-    return memoryLang;
+    // Storage is accessible and key was cleared/unset — reset stale memoryLang
+    memoryLang = DEFAULT_LANG;
+    return DEFAULT_LANG;
   } catch {
     return memoryLang;
   }

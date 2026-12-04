@@ -50,7 +50,7 @@ export function AboutHero() {
         <div className="mx-auto w-full max-w-md">
           <div className="aspect-[4/5] overflow-hidden rounded-3xl bg-primary/10 shadow-xl">
             <img
-              src="/images/about-madrasa.webp"
+              src="/images/gallery/campus.jpeg"
               alt="মাদ্রাসার ভবন"
               className="h-full w-full object-cover"
             />

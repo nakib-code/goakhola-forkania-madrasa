@@ -8,7 +8,8 @@ import type { SchoolBranding } from "@/lib/school-branding";
 import { useLanguage } from "@/providers/language-provider";
 
 export function ContactSection({ branding }: { branding: SchoolBranding }) {
-  const { t } = useLanguage();
+  const { t, isBn } = useLanguage();
+  const schoolName = isBn ? branding.name : (branding.nameEn ?? branding.name);
 
   const items = [
     branding.address
@@ -107,8 +108,8 @@ export function ContactSection({ branding }: { branding: SchoolBranding }) {
           ) : (
             <div className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">
               {t(
-                `${branding.name}-এর যোগাযোগের ঠিকানা, ফোন ও ইমেইল স্কুল ম্যানেজমেন্ট ড্যাশবোর্ডের Settings → General & Branding থেকে হালনাগাদ করলে এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।`,
-                `Contact address, phone, and email for ${branding.name} will appear here automatically once updated in School Management Dashboard → Settings → General & Branding.`,
+                `${schoolName}-এর যোগাযোগের ঠিকানা, ফোন ও ইমেইল স্কুল ম্যানেজমেন্ট ড্যাশবোর্ডের Settings → General & Branding থেকে হালনাগাদ করলে এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।`,
+                `Contact address, phone, and email for ${schoolName} will appear here automatically once updated in School Management Dashboard → Settings → General & Branding.`,
               )}
             </div>
           )}

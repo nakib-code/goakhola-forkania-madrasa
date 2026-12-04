@@ -8,7 +8,7 @@ export function MadrasaIntro() {
           {/* Image */}
           <div className="overflow-hidden rounded-3xl">
             <img
-              src="/images/madrasa-campus.webp"
+              src="/images/madrasa-campus.jpeg"
               alt="মাদ্রাসা ক্যাম্পাস"
               className="h-full min-h-[320px] w-full object-cover"
             />

@@ -7,6 +7,7 @@ import {
 
 export interface SchoolBranding {
   name: string;
+  nameEn?: string;
   code: string | null;
   logo: string | null;
   phone: string | null;
@@ -17,6 +18,7 @@ export interface SchoolBranding {
 
 export const DEFAULT_SCHOOL_BRANDING: SchoolBranding = {
   name: "মাদরাসা পোর্টাল",
+  nameEn: "Madrasa Portal",
   code: null,
   logo: null,
   phone: null,

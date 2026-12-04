@@ -7,6 +7,11 @@ export const navItems: NavItem[] = [
     href: "/",
   },
   {
+    label: "আমাদের সম্পর্কে",
+    labelEn: "About",
+    href: "/about",
+  },
+  {
     label: "নোটিশ",
     labelEn: "Notices",
     href: "/notice",
